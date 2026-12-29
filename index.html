@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tarkov Quest Router PRO</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #121417;
+      color: #e4e6eb;
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Sidebar */
+    #sidebar {
+      width: 410px;
+      background: #181b20;
+      border-right: 1px solid #2b303a;
+      display: flex;
+      flex-direction: column;
+      padding: 12px;
+      gap: 8px;
+      z-index: 20;
+    }
+    .header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    h1 { font-size: 1.12rem; color: #f5b942; letter-spacing: 0.3px; }
+    .controls { display: flex; gap: 6px; }
+    select, input[type="text"], button {
+      background: #23272f;
+      color: #e4e6eb;
+      border: 1px solid #383e4a;
+      border-radius: 6px;
+      padding: 6px 9px;
+      font-size: 0.82rem;
+    }
+    select, input[type="text"] { width: 100%; }
+    button {
+      cursor: pointer;
+      background: #f5b942;
+      color: #121417;
+      font-weight: 700;
+      border: none;
+      white-space: nowrap;
+      transition: opacity 0.15s, background 0.15s;
+    }
+    button:hover { opacity: 0.9; }
+    button.secondary { background: #323844; color: #e4e6eb; border: 1px solid #414958; font-weight: 600; }
+    button.secondary:hover { background: #3f4654; }
+    button.icon-btn { padding: 5px 8px; font-size: 0.8rem; }
+    button.active-spawn { background: #22c55e; color: #052e16; }
+    button.active-extract { background: #ef4444; color: #ffffff; }
+
+    /* Filtros tipo chips */
+    .filter-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+    .chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #23272f;
+      border: 1px solid #353b47;
+      border-radius: 999px;
+      padding: 3px 8px;
+      font-size: 0.72rem;
+      color: #b0b6c0;
+      cursor: pointer;
+      user-select: none;
+    }
+    .chip input { accent-color: #f5b942; cursor: pointer; }
+    .chip:has(input:checked) { border-color: #f5b942; color: #f5b942; background: #2a261c; }
+
+    /* Barra de bosses y estado */
+    #status { font-size: 0.75rem; color: #9aa0a6; line-height: 1.35; }
+    #boss-bar {
+      display: none;
+      background: #261b1e;
+      border: 1px solid #592931;
+      border-radius: 6px;
+      padding: 6px 8px;
+      font-size: 0.74rem;
+      color: #fda4af;
+      line-height: 1.35;
+    }
+
+    /* Checklist Pre-Raid */
+    .panel-box {
+      display: none;
+      background: #14171c;
+      border: 1px solid #2e3440;
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 0.77rem;
+      max-height: 145px;
+      overflow-y: auto;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: #f5b942;
+      font-weight: 700;
+      margin-bottom: 5px;
+      font-size: 0.78rem;
+    }
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 2px;
+      border-bottom: 1px solid #20242c;
+      color: #d1d5db;
+    }
+    .checklist-item:last-child { border-bottom: none; }
+    .checklist-item input { accent-color: #22c55e; cursor: pointer; }
+    .checklist-item img { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; background: #1e222a; }
+    .checklist-item.checked span { text-decoration: line-through; opacity: 0.5; }
+    .tag-key { background: #3b2f12; color: #f5b942; padding: 1px 5px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; }
+    .tag-item { background: #172e3a; color: #38bdf8; padding: 1px 5px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; }
+
+    /* Resumen de ruta */
+    .route-step {
+      padding: 3px 5px;
+      border-radius: 4px;
+      cursor: pointer;
+      color: #d1d5db;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .route-step:hover { background: #252a33; color: #ffffff; }
+
+    /* Lista de misiones */
+    #quest-list {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+    }
+    .quest-item {
+      background: #21252c;
+      border: 1px solid #2f3540;
+      border-radius: 6px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+      font-size: 0.83rem;
+    }
+    .quest-item:hover { border-color: #f5b942; }
+    .quest-item.done { opacity: 0.55; background: #191d22; }
+    .quest-item.done .quest-title { text-decoration: line-through; }
+    .quest-item input[type="checkbox"] { margin-top: 3px; accent-color: #f5b942; cursor: pointer; }
+    .quest-body { flex: 1; min-width: 0; }
+    .quest-title { font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+    .quest-meta { font-size: 0.71rem; color: #8b929c; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .quest-meta a { color: #7ab7ff; text-decoration: none; }
+    .badge-ok { color: #2ecc71; font-weight: 600; }
+    .badge-nozone { color: #9aa0a6; }
+    .pill-kappa { background: #4c1d95; color: #ddd6fe; font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .pill-lk { background: #1e3a5f; color: #93c5fd; font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .done-btn {
+      background: #2a303b;
+      color: #9aa0a6;
+      border: 1px solid #3c4352;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 0.74rem;
+      cursor: pointer;
+    }
+    .done-btn.is-done { background: #166534; color: #dcfce7; border-color: #22c55e; }
+
+    /* Contenedor del Mapa + Controles flotantes */
+    #map-wrapper { position: relative; flex: 1; height: 100%; }
+    #map { width: 100%; height: 100%; background: #0b0d10; }
+
+    .map-overlay-box {
+      position: absolute;
+      z-index: 900;
+      background: rgba(20, 23, 28, 0.92);
+      border: 1px solid #353c48;
+      border-radius: 8px;
+      padding: 8px 10px;
+      backdrop-filter: blur(6px);
+      font-size: 0.76rem;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+    }
+    #layer-controls { top: 12px; right: 12px; display: flex; flex-direction: column; gap: 5px; min-width: 175px; }
+    #layer-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #d1d5db; }
+    #layer-controls input { accent-color: #f5b942; }
+
+    #floor-controls {
+      display: none;
+      bottom: 24px;
+      right: 12px;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+    .floor-btn {
+      background: #232830;
+      color: #d1d5db;
+      border: 1px solid #39414f;
+      border-radius: 5px;
+      padding: 4px 8px;
+      font-size: 0.74rem;
+      text-align: left;
+      font-weight: 600;
+    }
+    .floor-btn.active { background: #f5b942; color: #121417; border-color: #f5b942; }
+
+    #live-bar {
+      top: 12px;
+      left: 56px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    #live-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #6b7280;
+      display: inline-block;
+    }
+    #live-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    #live-dot.warn { background: #f59e0b; }
+
+    /* Pines tácticos en Leaflet */
+    .route-badge {
+      width: max-content;
+      min-width: 26px;
+      height: 26px;
+      background: #f5b942;
+      color: #121417;
+      border: 2px solid #121417;
+      border-radius: 999px;
+      padding: 0 7px;
+      font-size: 12px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      transform: translate(-50%, -50%);
+    }
+    .spawn-badge {
+      width: max-content;
+      background: #22c55e;
+      color: #052e16;
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      transform: translate(-50%, -50%);
+    }
+    .extract-badge {
+      width: max-content;
+      background: #ef4444;
+      color: #ffffff;
+      border: 2px solid #ffffff;
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 11px;
+      font-weight: 800;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      transform: translate(-50%, -50%);
+    }
+    .official-extract {
+      width: max-content;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.75);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      transform: translate(-50%, -50%);
+      opacity: 0.92;
+    }
+    .official-extract.pmc { background: #15803d; color: #f0fdf4; }
+    .official-extract.scav { background: #c2410c; color: #fff7ed; }
+    .official-extract.shared { background: #0e7490; color: #ecfeff; }
+    .official-extract.selected-dest { border: 2px solid #f5b942; box-shadow: 0 0 10px #f5b942; }
+
+    .boss-pin {
+      width: max-content;
+      background: rgba(153, 27, 27, 0.9);
+      color: #fee2e2;
+      border: 1px solid #fca5a5;
+      border-radius: 999px;
+      padding: 2px 6px;
+      font-size: 10px;
+      font-weight: 800;
+      transform: translate(-50%, -50%);
+    }
+
+    /* Marcador de jugador en vivo con cono de visión */
+    .player-marker {
+      position: relative;
+      width: 24px;
+      height: 24px;
+      transform: translate(-50%, -50%);
+    }
+    .player-cone {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 0;
+      height: 0;
+      border-left: 16px solid transparent;
+      border-right: 16px solid transparent;
+      border-top: 42px solid rgba(56, 189, 248, 0.38);
+      transform-origin: 50% 100%;
+      transform: translate(-50%, -100%);
+      pointer-events: none;
+    }
+    .player-dot {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2.5px solid #ffffff;
+      box-shadow: 0 0 12px #38bdf8;
+      transform: translate(-50%, -50%);
+    }
+
+    .popup-btn {
+      margin-top: 6px;
+      width: 100%;
+      padding: 5px 8px;
+      font-size: 11px;
+      border-radius: 4px;
+      background: #f5b942;
+      color: #121417;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+
+    /* Modal configuración de carpeta */
+    #settings-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.65);
+      z-index: 2000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-card {
+      background: #1b1f26;
+      border: 1px solid #3a414f;
+      border-radius: 10px;
+      padding: 18px;
+      width: 460px;
+      max-width: 92vw;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .modal-card h2 { font-size: 1rem; color: #f5b942; }
+    .modal-card p { font-size: 0.8rem; color: #a1a8b3; line-height: 1.4; }
+
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #22c55e;
+      color: #052e16;
+      padding: 8px 16px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-size: 0.82rem;
+      z-index: 3000;
+      display: none;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+    }
+  </style>
+</head>
+<body>
+  <div id="sidebar">
+    <div class="header-row">
+      <h1>Tarkov Quest Router PRO</h1>
+      <div class="controls">
+        <button id="shareBtn" class="secondary icon-btn" title="Copiar enlace de ruta para tu escuadrón">🔗 Compartir</button>
+        <button id="settingsBtn" class="secondary icon-btn" title="Configurar carpeta de capturas">⚙</button>
+      </div>
+    </div>
+
+    <div class="controls">
+      <select id="gameMode">
+        <option value="regular">PvP (regular)</option>
+        <option value="pve">PvE</option>
+        <option value="pvp-season">PvP Season</option>
+      </select>
+      <select id="language">
+        <option value="es">Español (es)</option>
+        <option value="es-mx">Español (es-mx)</option>
+        <option value="en">English (en)</option>
+      </select>
+    </div>
+
+    <select id="mapSelect">
+      <option value="">Cargando mapas...</option>
+    </select>
+
+    <input type="text" id="searchInput" placeholder="Buscar misión..." />
+
+    <div class="controls">
+      <button id="spawnBtn" class="secondary" style="flex:1;">+ Spawn</button>
+      <button id="extractBtn" class="secondary" style="flex:1;">+ Extracción</button>
+      <button id="clearBtn" class="secondary">Limpiar</button>
+    </div>
+
+    <div class="filter-chips">
+      <label class="chip"><input type="checkbox" id="onlyZonesToggle" checked /> Zonas 3D</label>
+      <label class="chip"><input type="checkbox" id="onlyKappaToggle" /> Kappa</label>
+      <label class="chip"><input type="checkbox" id="onlyLkToggle" /> Lightkeeper</label>
+      <label class="chip"><input type="checkbox" id="hideDoneToggle" checked /> Ocultar hechas</label>
+      <label class="chip"><input type="checkbox" id="onlySelectedToggle" /> En ruta</label>
+      <button id="reloadBtn" class="secondary" style="padding:2px 8px; font-size:0.72rem; border-radius:999px;">↻ API</button>
+    </div>
+
+    <div id="status">Conectando con json.tarkov.dev...</div>
+    <div id="boss-bar"></div>
+
+    <!-- Checklist automática de Llaves e Ítems -->
+    <div id="checklist-box" class="panel-box">
+      <div class="panel-header">
+        <span>🎒 Pre-Raid (Llaves / Ítems)</span>
+        <span id="checklist-count">0</span>
+      </div>
+      <div id="checklist-items"></div>
+    </div>
+
+    <!-- Orden óptimo de raid -->
+    <div id="route-summary" class="panel-box">
+      <div class="panel-header">
+        <span>🗺️ Orden de Raid (2-Opt)</span>
+        <span id="route-dist">0 m</span>
+      </div>
+      <div id="route-steps"></div>
+    </div>
+
+    <div id="quest-list"></div>
+  </div>
+
+  <div id="map-wrapper">
+    <div id="map"></div>
+
+    <!-- Barra superior de Live Tracking -->
+    <div id="live-bar" class="map-overlay-box">
+      <span id="live-dot"></span>
+      <span id="live-status">Live Tracking: OFF</span>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
+        <input type="checkbox" id="live-toggle" /> Activar
+      </label>
+      <label style="display:flex;align-items:center;gap:4px;cursor:pointer;" title="Recalcula la ruta empezando desde tu última captura">
+        <input type="checkbox" id="live-route-toggle" checked /> Ruta desde mí
+      </label>
+    </div>
+
+    <!-- Controles de capas -->
+    <div id="layer-controls" class="map-overlay-box">
+      <div style="font-weight:700;color:#f5b942;margin-bottom:2px;">Capas del Mapa</div>
+      <label><input type="checkbox" id="layerPmcExtracts" checked /> Extracciones PMC</label>
+      <label><input type="checkbox" id="layerSharedExtracts" checked /> Co-op / V-Ex</label>
+      <label><input type="checkbox" id="layerScavExtracts" /> Extracciones Scav</label>
+      <label><input type="checkbox" id="layerBosses" /> Bosses / Snipers</label>
+      <label><input type="checkbox" id="layerZones" checked /> Zonas de Misión</label>
+    </div>
+
+    <!-- Selector de pisos del SVG -->
+    <div id="floor-controls" class="map-overlay-box"></div>
+  </div>
+
+  <!-- Modal configuración carpeta capturas -->
+  <div id="settings-modal">
+    <div class="modal-card">
+      <h2>⚙ Configuración de Live Tracking</h2>
+      <p>
+        Ruta de Windows donde Escape from Tarkov guarda tus capturas de pantalla. Cada vez que presiones tu tecla de captura dentro del raid, el servidor leerá tu posición del nombre del archivo.
+      </p>
+      <input type="text" id="folder-input" placeholder="C:\Users\TuUsuario\Documents\Escape from Tarkov\Screenshots" />
+      <div id="folder-status" style="font-size:0.76rem;color:#9aa0a6;"></div>
+      <div class="controls" style="justify-content:flex-end;margin-top:4px;">
+        <button id="close-modal-btn" class="secondary">Cerrar</button>
+        <button id="save-folder-btn">Guardar ruta</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+
+  <script>
+    const API_BASE = "https://json.tarkov.dev";
+    const MAPS_META_URL = "https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json";
+
+    // --- 1. Inicializar Leaflet ---
+    const map = L.map("map", {
+      crs: L.CRS.Simple,
+      minZoom: -4,
+      maxZoom: 4,
+      zoomSnap: 0.25
+    });
+
+    let currentMapLayer = null;
+    let currentSvgEl = null;
+    let currentFloorConfig = [];
+    let activeFloorName = "ALL";
+
+    const zonesLayer = L.layerGroup().addTo(map);
+    const extractsLayer = L.layerGroup().addTo(map);
+    const bossesLayer = L.layerGroup().addTo(map);
+    const routeLayer = L.layerGroup().addTo(map);
+    const markersLayer = L.layerGroup().addTo(map);
+    const livePlayerLayer = L.layerGroup().addTo(map);
+
+    let allTasks = [];
+    let allMaps = [];
+    let itemsById = {};
+    let mapsCalibration = {};
+
+    let selectedTaskIds = new Set(JSON.parse(localStorage.getItem("eft_auto_selected") || "[]"));
+    let completedTaskIds = new Set(JSON.parse(localStorage.getItem("eft_completed_tasks") || "[]"));
+    let checkedPrepItems = new Set(JSON.parse(localStorage.getItem("eft_checked_prep") || "[]"));
+
+    let clickMode = null; // "spawn" | "extract" | null
+    let spawnPoint = null;
+    let extractPoint = null;
+    let selectedExtractName = null;
+
+    // Estado de Live Tracking
+    let liveInterval = null;
+    let lastShotMtime = 0;
+    let livePlayerData = null; // { pos: {x,y,z}, yaw, latLng }
+
+    // Parámetros compartidos por URL (pendientes de aplicar al cargar)
+    const initialUrlParams = new URLSearchParams(window.location.search);
+    let urlApplied = false;
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function saveState() {
+      localStorage.setItem("eft_auto_selected", JSON.stringify([...selectedTaskIds]));
+      localStorage.setItem("eft_completed_tasks", JSON.stringify([...completedTaskIds]));
+      localStorage.setItem("eft_checked_prep", JSON.stringify([...checkedPrepItems]));
+    }
+
+    // --- 2. Conversión de coordenadas 3D (x, z) a [lat, lng] ---
+    function gamePosToLatLng(pos, rotationDeg = 0) {
+      const rad = (rotationDeg * Math.PI) / 180;
+      const cos = Math.cos(rad);
+      const sin = Math.sin(rad);
+      const rx = pos.x * cos - pos.z * sin;
+      const rz = pos.x * sin + pos.z * cos;
+      return [rz, rx];
+    }
+
+    function dist(a, b) {
+      return Math.hypot(a[0] - b[0], a[1] - b[1]);
+    }
+
+    // --- 3. Cargar calibración oficial de mapas (SVG + bounds + rotación + pisos) ---
+    async function loadMapsCalibration() {
+      try {
+        const res = await fetch(MAPS_META_URL);
+        if (!res.ok) return;
+        const data = await res.json();
+
+        data.forEach(group => {
+          const interactive = (group.maps || []).find(m => m.projection === "interactive") || (group.maps || [])[0];
+          if (!interactive || !interactive.bounds) return;
+
+          let svgPath = interactive.svgPath || "";
+          if (svgPath.startsWith("/")) svgPath = `https://tarkov.dev${svgPath}`;
+
+          const cfg = {
+            svgPath,
+            bounds: interactive.bounds,
+            svgBounds: interactive.svgBounds || interactive.bounds,
+            coordinateRotation: interactive.coordinateRotation || 0,
+            layers: Array.isArray(interactive.layers) ? interactive.layers : []
+          };
+
+          if (group.normalizedName) mapsCalibration[group.normalizedName] = cfg;
+          if (group.key) mapsCalibration[group.key] = cfg;
+          if (group.id) mapsCalibration[group.id] = cfg;
+        });
+      } catch (err) {
+        console.warn("No se pudo cargar maps.json:", err);
+      }
+    }
+
+    // --- 4. Descargar JSON estático y aplicar traducciones ---
+    async function fetchLocalizedJson(path, lang) {
+      const [baseRes, langRes, fallbackRes] = await Promise.all([
+        fetch(`${API_BASE}/${path}`),
+        lang ? fetch(`${API_BASE}/${path}_${lang}`) : Promise.resolve(null),
+        lang && lang !== "en" ? fetch(`${API_BASE}/${path}_en`) : Promise.resolve(null)
+      ]);
+
+      if (!baseRes.ok) throw new Error(`HTTP ${baseRes.status} en ${path}`);
+      const baseJson = await baseRes.json();
+      if (!lang || !baseJson.translations) return baseJson;
+
+      const langData = langRes && langRes.ok ? (await langRes.json()).data : {};
+      const fallbackData = fallbackRes && fallbackRes.ok ? (await fallbackRes.json()).data : {};
+
+      function applyTranslations(obj) {
+        if (!obj || typeof obj !== "object") return;
+        for (const key of Object.keys(obj)) {
+          const val = obj[key];
+          if (typeof val === "string") {
+            if (langData[val]) obj[key] = langData[val];
+            else if (fallbackData[val]) obj[key] = fallbackData[val];
+          } else if (typeof val === "object") {
+            applyTranslations(val);
+          }
+        }
+      }
+
+      applyTranslations(baseJson.data);
+      return baseJson;
+    }
+
+    // Cargar diccionario de ítems en segundo plano para la checklist de llaves e ítems
+    async function loadItemsDictionary(mode, lang) {
+      try {
+        const itemsJson = await fetchLocalizedJson(`${mode}/items`, lang);
+        const raw = itemsJson.data?.items || itemsJson.data || {};
+        itemsById = {};
+        const list = Array.isArray(raw) ? raw : Object.values(raw);
+        list.forEach(it => {
+          if (it && it.id) itemsById[it.id] = it;
+        });
+        renderChecklist();
+      } catch (err) {
+        console.warn("No se pudo cargar catálogo de ítems:", err);
+      }
+    }
+
+    // --- 5. Helpers de mapas y zonas 3D ---
+    function matchesMapRef(ref, mapObj) {
+      if (!ref || !mapObj) return false;
+      if (typeof ref === "string") {
+        return ref === mapObj.id || ref === mapObj.normalizedName || ref === mapObj.nameId;
+      }
+      if (typeof ref === "object") {
+        return ref.id === mapObj.id || ref.normalizedName === mapObj.normalizedName || ref.nameId === mapObj.nameId;
+      }
+      return false;
+    }
+
+    function getSelectedMapObj() {
+      const selectedId = document.getElementById("mapSelect").value;
+      if (!selectedId) return null;
+      return allMaps.find(m => m.id === selectedId) || null;
+    }
+
+    function getMapConfig(mapObj) {
+      if (!mapObj) return null;
+      return mapsCalibration[mapObj.normalizedName] || mapsCalibration[mapObj.id] || null;
+    }
+
+    function getZonePosition(z) {
+      if (!z) return null;
+      if (z.position && typeof z.position.x === "number" && typeof z.position.z === "number") {
+        return z.position;
+      }
+      if (Array.isArray(z.outline) && z.outline.length > 0) {
+        let sx = 0, sy = 0, sz = 0;
+        z.outline.forEach(pt => { sx += pt.x || 0; sy += pt.y || 0; sz += pt.z || 0; });
+        return { x: sx / z.outline.length, y: sy / z.outline.length, z: sz / z.outline.length };
+      }
+      return null;
+    }
+
+    function getTaskZonesForMap(task, mapObj) {
+      const zones = [];
+      for (const obj of task.objectives || []) {
+        if (!Array.isArray(obj.zones)) continue;
+        for (const z of obj.zones) {
+          const pos = getZonePosition(z);
+          if (!pos) continue;
+          const zoneMatches = z.map
+            ? matchesMapRef(z.map, mapObj)
+            : (Array.isArray(obj.maps) && obj.maps.some(m => matchesMapRef(m, mapObj))) || matchesMapRef(task.map, mapObj);
+
+          if (zoneMatches) {
+            zones.push({
+              pos,
+              outline: Array.isArray(z.outline) ? z.outline : null,
+              description: obj.description || ""
+            });
+          }
+        }
+      }
+      return zones;
+    }
+
+    function taskBelongsToMap(task, mapObj) {
+      if (matchesMapRef(task.map, mapObj)) return true;
+      for (const obj of task.objectives || []) {
+        if (Array.isArray(obj.maps) && obj.maps.some(m => matchesMapRef(m, mapObj))) return true;
+        if (matchesMapRef(obj.map, mapObj)) return true;
+        if (Array.isArray(obj.zones) && obj.zones.some(z => matchesMapRef(z.map, mapObj))) return true;
+      }
+      return false;
+    }
+
+    // --- 6. Cargar Mapas y Misiones ---
+    async function loadApiData() {
+      const mode = document.getElementById("gameMode").value;
+      const lang = document.getElementById("language").value;
+      const status = document.getElementById("status");
+      status.textContent = `Descargando ${mode}/maps y ${mode}/tasks (${lang})...`;
+
+      try {
+        await loadMapsCalibration();
+        const [mapsJson, tasksJson] = await Promise.all([
+          fetchLocalizedJson(`${mode}/maps`, lang),
+          fetchLocalizedJson(`${mode}/tasks`, lang)
+        ]);
+
+        allMaps = Object.values(mapsJson.data.maps || {});
+        allTasks = Object.values(tasksJson.data.tasks || {});
+
+        const mapSelect = document.getElementById("mapSelect");
+        const prev = mapSelect.value;
+        mapSelect.innerHTML = `<option value="">-- Selecciona un mapa (${allMaps.length}) --</option>`;
+
+        allMaps
+          .sort((a, b) => a.name.localeCompare(b.name))
+          .forEach(m => {
+            const opt = document.createElement("option");
+            opt.value = m.id;
+            opt.textContent = m.name;
+            mapSelect.appendChild(opt);
+          });
+
+        // Aplicar URL compartida la primera vez si existe
+        if (!urlApplied && initialUrlParams.get("map")) {
+          urlApplied = true;
+          const targetMap = initialUrlParams.get("map");
+          const match = allMaps.find(m => m.normalizedName === targetMap || m.id === targetMap);
+          if (match) mapSelect.value = match.id;
+
+          const tasksParam = initialUrlParams.get("tasks");
+          if (tasksParam) {
+            selectedTaskIds = new Set(tasksParam.split(",").filter(Boolean));
+            saveState();
+          }
+          const sp = initialUrlParams.get("spawn");
+          if (sp && sp.includes(",")) {
+            const [lat, lng] = sp.split(",").map(Number);
+            if (!isNaN(lat) && !isNaN(lng)) spawnPoint = [lat, lng];
+          }
+          const ex = initialUrlParams.get("extract");
+          if (ex && ex.includes(",")) {
+            const [lat, lng] = ex.split(",").map(Number);
+            if (!isNaN(lat) && !isNaN(lng)) extractPoint = [lat, lng];
+          }
+        } else if (prev && allMaps.some(m => m.id === prev)) {
+          mapSelect.value = prev;
+        }
+
+        // Cargar catálogo de ítems en segundo plano para nombres/íconos de llaves
+        loadItemsDictionary(mode, lang);
+
+        await renderMapOverlay();
+        renderBossBar();
+        renderMapExtras();
+        renderQuestList();
+        renderChecklist();
+        drawMarkersAndRoute();
+      } catch (err) {
+        console.error(err);
+        status.textContent = `Error: ${err.message}`;
+      }
+    }
+
+    // --- 7. Dibujar Mapa SVG interactivo + Selector de Pisos ---
+    async function renderMapOverlay() {
+      if (currentMapLayer) {
+        map.removeLayer(currentMapLayer);
+        currentMapLayer = null;
+      }
+      currentSvgEl = null;
+      currentFloorConfig = [];
+      activeFloorName = "ALL";
+      const floorBox = document.getElementById("floor-controls");
+      floorBox.style.display = "none";
+      floorBox.innerHTML = "";
+
+      const mapObj = getSelectedMapObj();
+      const cfg = getMapConfig(mapObj);
+      if (!cfg || !cfg.svgPath || !cfg.bounds) return;
+
+      const [[x1, z1], [x2, z2]] = cfg.svgBounds || cfg.bounds;
+      const p1 = gamePosToLatLng({ x: x1, z: z1 }, cfg.coordinateRotation);
+      const p2 = gamePosToLatLng({ x: x2, z: z2 }, cfg.coordinateRotation);
+      const leafletBounds = L.latLngBounds(p1, p2);
+
+      // Intentar cargar como SVG DOM vía proxy local para habilitar capas de pisos
+      try {
+        const res = await fetch(`/api/proxy-svg?url=${encodeURIComponent(cfg.svgPath)}`);
+        if (!res.ok) throw new Error("Proxy SVG no disponible");
+        const svgText = await res.text();
+        const doc = new DOMParser().parseFromString(svgText, "image/svg+xml");
+        const svgEl = doc.documentElement;
+        if (!svgEl || svgEl.tagName.toLowerCase() !== "svg") throw new Error("SVG inválido");
+
+        if (!svgEl.getAttribute("viewBox")) {
+          const w = parseFloat(svgEl.getAttribute("width")) || 1000;
+          const h = parseFloat(svgEl.getAttribute("height")) || 1000;
+          svgEl.setAttribute("viewBox", `0 0 ${w} ${h}`);
+        }
+        svgEl.setAttribute("preserveAspectRatio", "none");
+
+        currentSvgEl = svgEl;
+        currentMapLayer = L.svgOverlay(svgEl, leafletBounds).addTo(map);
+        map.fitBounds(leafletBounds);
+        setupFloorControls(cfg, svgEl);
+      } catch (err) {
+        // Fallback automático a imageOverlay estándar si falla el proxy
+        currentMapLayer = L.imageOverlay(cfg.svgPath, leafletBounds).addTo(map);
+        map.fitBounds(leafletBounds);
+      }
+    }
+
+    function findSvgLayerNodes(svgEl, layerName) {
+      if (!svgEl || !layerName) return [];
+      const target = layerName.toLowerCase();
+      const matched = [];
+      svgEl.querySelectorAll("g").forEach(g => {
+        const id = (g.getAttribute("id") || "").toLowerCase();
+        const label = (g.getAttribute("inkscape:label") || "").toLowerCase();
+        if (id === target || label === target) matched.push(g);
+      });
+      return matched;
+    }
+
+    function setupFloorControls(cfg, svgEl) {
+      const floorBox = document.getElementById("floor-controls");
+      const validLayers = (cfg.layers || []).filter(l => {
+        const key = l.svgLayer || l.name;
+        return key && findSvgLayerNodes(svgEl, key).length > 0;
+      });
+
+      if (validLayers.length === 0) {
+        floorBox.style.display = "none";
+        return;
+      }
+
+      currentFloorConfig = validLayers;
+      floorBox.innerHTML = `<div style="font-weight:700;color:#f5b942;margin-bottom:2px;">Pisos / Niveles</div>`;
+
+      const addBtn = (label, key) => {
+        const btn = document.createElement("button");
+        btn.className = `floor-btn ${activeFloorName === key ? "active" : ""}`;
+        btn.textContent = label;
+        btn.dataset.floor = key;
+        btn.addEventListener("click", () => applyFloorSelection(key));
+        floorBox.appendChild(btn);
+      };
+
+      addBtn("Todos los pisos", "ALL");
+      addBtn("Solo base", "BASE");
+      validLayers.forEach(l => addBtn(l.name || l.svgLayer, l.svgLayer || l.name));
+      floorBox.style.display = "flex";
+    }
+
+    function applyFloorSelection(floorKey) {
+      if (!currentSvgEl || currentFloorConfig.length === 0) return;
+      activeFloorName = floorKey;
+
+      currentFloorConfig.forEach(l => {
+        const key = l.svgLayer || l.name;
+        const nodes = findSvgLayerNodes(currentSvgEl, key);
+        const show = floorKey === "ALL" || floorKey === key;
+        nodes.forEach(n => { n.style.display = show ? "" : "none"; });
+      });
+
+      document.querySelectorAll("#floor-controls .floor-btn").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.floor === floorKey);
+      });
+    }
+
+    function autoSelectFloorByHeight(yVal) {
+      if (!currentFloorConfig.length || typeof yVal !== "number") return;
+      for (const l of currentFloorConfig) {
+        if (!Array.isArray(l.extents)) continue;
+        for (const ext of l.extents) {
+          if (Array.isArray(ext.height) && ext.height.length === 2) {
+            const [minH, maxH] = ext.height;
+            if (yVal >= minH && yVal <= maxH) {
+              applyFloorSelection(l.svgLayer || l.name);
+              return;
+            }
+          }
+        }
+      }
+    }
+
+    // --- 8. Mostrar Bosses y Extracciones oficiales en el mapa ---
+    function renderBossBar() {
+      const bar = document.getElementById("boss-bar");
+      const mapObj = getSelectedMapObj();
+      if (!mapObj || !Array.isArray(mapObj.bosses) || mapObj.bosses.length === 0) {
+        bar.style.display = "none";
+        return;
+      }
+
+      const items = mapObj.bosses
+        .filter(b => b.spawnChance > 0)
+        .map(b => {
+          const name = (b.boss && b.boss.name) || b.name || "Boss";
+          const pct = Math.round((b.spawnChance <= 1 ? b.spawnChance * 100 : b.spawnChance));
+          return `<b>${escapeHtml(name)}</b> (${pct}%)`;
+        });
+
+      if (items.length === 0) {
+        bar.style.display = "none";
+        return;
+      }
+
+      bar.innerHTML = `☠️ Bosses en el mapa: ${items.join(" · ")}`;
+      bar.style.display = "block";
+    }
+
+    window.selectOfficialExtract = function(lat, lng, name) {
+      extractPoint = [lat, lng];
+      selectedExtractName = name;
+      showToast(`Extracción fijada: ${name}`);
+      renderMapExtras();
+      drawMarkersAndRoute();
+    };
+
+    function renderMapExtras() {
+      extractsLayer.clearLayers();
+      bossesLayer.clearLayers();
+
+      const mapObj = getSelectedMapObj();
+      const cfg = getMapConfig(mapObj);
+      if (!mapObj || !cfg) return;
+
+      const showPmc = document.getElementById("layerPmcExtracts").checked;
+      const showShared = document.getElementById("layerSharedExtracts").checked;
+      const showScav = document.getElementById("layerScavExtracts").checked;
+      const showBosses = document.getElementById("layerBosses").checked;
+
+      // Extracciones oficiales de la API
+      (mapObj.extracts || []).forEach(ext => {
+        const pos = getZonePosition(ext);
+        if (!pos) return;
+
+        const faction = (ext.faction || "shared").toLowerCase();
+        if (faction === "pmc" && !showPmc) return;
+        if (faction === "scav" && !showScav) return;
+        if (faction !== "pmc" && faction !== "scav" && !showShared) return;
+
+        const latLng = gamePosToLatLng(pos, cfg.coordinateRotation);
+        const cls = faction === "pmc" ? "pmc" : faction === "scav" ? "scav" : "shared";
+        const isDest = selectedExtractName === ext.name;
+        const safeName = escapeHtml(ext.name || "Extracción");
+        const safeNameJs = (ext.name || "Extracción").replace(/'/g, "\\'");
+
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="official-extract ${cls} ${isDest ? "selected-dest" : ""}">${safeName}</div>`,
+          iconSize: [0, 0]
+        });
+
+        L.marker(latLng, { icon })
+          .addTo(extractsLayer)
+          .bindPopup(`
+            <b>${safeName}</b><br>
+            <small>Facción: ${faction.toUpperCase()}</small>
+            <button class="popup-btn" onclick="selectOfficialExtract(${latLng[0]}, ${latLng[1]}, '${safeNameJs}')">
+              🏁 Usar como destino de ruta
+            </button>
+          `);
+      });
+
+      // Zonas de Bosses / Snipers / Peligros (spawns + hazards)
+      if (showBosses) {
+        const seenBossSpots = [];
+        (mapObj.spawns || []).forEach(sp => {
+          const cats = (sp.categories || []).map(c => String(c).toLowerCase());
+          const isBoss = cats.includes("boss");
+          const isSniper = cats.includes("sniper");
+          if (!isBoss && !isSniper) return;
+          const pos = getZonePosition(sp);
+          if (!pos) return;
+          const latLng = gamePosToLatLng(pos, cfg.coordinateRotation);
+          // Agrupar puntos muy cercanos (< 18m) para no saturar el mapa
+          if (seenBossSpots.some(c => dist(c, latLng) < 18)) return;
+          seenBossSpots.push(latLng);
+
+          const label = isBoss ? "☠️ BOSS" : "🎯 SNIPER";
+          L.marker(latLng, {
+            icon: L.divIcon({ className: "", html: `<div class="boss-pin">${label}</div>`, iconSize: [0, 0] })
+          }).addTo(bossesLayer).bindTooltip(sp.zoneName ? `${label} (${sp.zoneName})` : label);
+        });
+
+        (mapObj.hazards || []).forEach(hz => {
+          if (Array.isArray(hz.outline) && hz.outline.length >= 3) {
+            const poly = hz.outline.map(pt => gamePosToLatLng(pt, cfg.coordinateRotation));
+            L.polygon(poly, {
+              color: "#ef4444",
+              weight: 1.5,
+              dashArray: "4, 4",
+              fillColor: "#ef4444",
+              fillOpacity: 0.16
+            }).addTo(bossesLayer).bindTooltip(`⚠️ ${hz.name || hz.hazardType || "Peligro"}`);
+          }
+        });
+      }
+    }
+
+    // --- 9. Checklist Pre-Raid automática (Llaves e ítems para llevar) ---
+    function resolveItemInfo(ref) {
+      if (!ref) return null;
+      if (typeof ref === "string") {
+        const found = itemsById[ref];
+        return {
+          id: ref,
+          name: found ? (found.shortName || found.name) : `Ítem (${ref.slice(0, 6)}...)`,
+          fullName: found ? found.name : ref,
+          icon: found?.iconLink || `https://assets.tarkov.dev/${ref}-icon.webp`
+        };
+      }
+      if (typeof ref === "object") {
+        const id = ref.id || "";
+        const found = itemsById[id];
+        return {
+          id: id || ref.name,
+          name: ref.shortName || ref.name || found?.shortName || found?.name || "Ítem",
+          fullName: ref.name || found?.name || ref.shortName || "",
+          icon: ref.iconLink || found?.iconLink || (id ? `https://assets.tarkov.dev/${id}-icon.webp` : "")
+        };
+      }
+      return null;
+    }
+
+    function renderChecklist() {
+      const box = document.getElementById("checklist-box");
+      const listEl = document.getElementById("checklist-items");
+      const countEl = document.getElementById("checklist-count");
+      const mapObj = getSelectedMapObj();
+      listEl.innerHTML = "";
+
+      if (!mapObj) {
+        box.style.display = "none";
+        return;
+      }
+
+      const activeTasks = allTasks.filter(t => selectedTaskIds.has(t.id) && taskBelongsToMap(t, mapObj));
+      const entries = new Map(); // key -> { id, name, fullName, icon, kind, count, quests: Set }
+
+      const addEntry = (itemRef, kind, questName, qty = 1) => {
+        const info = resolveItemInfo(itemRef);
+        if (!info) return;
+        const mapKey = `${kind}:${info.id}`;
+        if (!entries.has(mapKey)) {
+          entries.set(mapKey, { ...info, kind, count: qty, quests: new Set([questName]) });
+        } else {
+          const existing = entries.get(mapKey);
+          if (kind === "item") existing.count += qty;
+          existing.quests.add(questName);
+        }
+      };
+
+      activeTasks.forEach(task => {
+        // 1. Llaves de la misión
+        (task.neededKeys || []).forEach(group => {
+          if (group.map && !matchesMapRef(group.map, mapObj)) return;
+          const keys = Array.isArray(group.keys) ? group.keys : [group];
+          keys.forEach(k => addEntry(k, "key", task.name, 1));
+        });
+
+        // 2. Ítems a llevar/plantar/marcar en objetivos de este mapa
+        (task.objectives || []).forEach(obj => {
+          const objInMap = (!obj.maps || obj.maps.length === 0 || obj.maps.some(m => matchesMapRef(m, mapObj)));
+          if (!objInMap) return;
+
+          if (obj.markerItem) {
+            addEntry(obj.markerItem, "item", task.name, obj.count || 1);
+          }
+
+          const type = String(obj.type || "").toLowerCase();
+          if (type === "plantitem" || type === "useitem" || type === "mark") {
+            if (obj.item) addEntry(obj.item, "item", task.name, obj.count || 1);
+            if (Array.isArray(obj.items)) {
+              obj.items.forEach(it => addEntry(it, "item", task.name, obj.count || 1));
+            }
+          }
+        });
+      });
+
+      if (entries.size === 0) {
+        box.style.display = "none";
+        return;
+      }
+
+      countEl.textContent = `${entries.size} ítem(s)`;
+      box.style.display = "block";
+
+      // Ordenar llaves primero, luego ítems
+      const sorted = [...entries.values()].sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "key" ? -1 : 1));
+
+      sorted.forEach(entry => {
+        const keyId = `${entry.kind}:${entry.id}`;
+        const row = document.createElement("label");
+        row.className = `checklist-item ${checkedPrepItems.has(keyId) ? "checked" : ""}`;
+        row.title = `${entry.fullName}\nPara: ${[...entry.quests].join(", ")}`;
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.checked = checkedPrepItems.has(keyId);
+        cb.addEventListener("change", () => {
+          if (cb.checked) checkedPrepItems.add(keyId);
+          else checkedPrepItems.delete(keyId);
+          saveState();
+          row.classList.toggle("checked", cb.checked);
+        });
+
+        row.appendChild(cb);
+
+        if (entry.icon) {
+          const img = document.createElement("img");
+          img.src = entry.icon;
+          img.onerror = () => { img.style.display = "none"; };
+          row.appendChild(img);
+        }
+
+        const badge = document.createElement("span");
+        badge.className = entry.kind === "key" ? "tag-key" : "tag-item";
+        badge.textContent = entry.kind === "key" ? "LLAVE" : `x${entry.count}`;
+        row.appendChild(badge);
+
+        const text = document.createElement("span");
+        text.style.flex = "1";
+        text.textContent = entry.name;
+        row.appendChild(text);
+
+        listEl.appendChild(row);
+      });
+    }
+
+    // --- 10. Renderizar lista de misiones con progreso, Kappa y Lightkeeper ---
+    function renderQuestList() {
+      const list = document.getElementById("quest-list");
+      const status = document.getElementById("status");
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const onlyZones = document.getElementById("onlyZonesToggle").checked;
+      const onlyKappa = document.getElementById("onlyKappaToggle").checked;
+      const onlyLk = document.getElementById("onlyLkToggle").checked;
+      const hideDone = document.getElementById("hideDoneToggle").checked;
+      const onlySelected = document.getElementById("onlySelectedToggle").checked;
+      const mapObj = getSelectedMapObj();
+      list.innerHTML = "";
+
+      if (!mapObj) {
+        status.textContent = `Cargadas ${allTasks.length} misiones y ${allMaps.length} mapas. Selecciona un mapa arriba.`;
+        return;
+      }
+
+      const mapTasks = allTasks.filter(t => taskBelongsToMap(t, mapObj));
+      const doneInMap = mapTasks.filter(t => completedTaskIds.has(t.id)).length;
+      const kappaTotal = mapTasks.filter(t => t.kappaRequired).length;
+      const kappaDone = mapTasks.filter(t => t.kappaRequired && completedTaskIds.has(t.id)).length;
+
+      const filtered = mapTasks
+        .filter(t => {
+          if (query && !(t.name && t.name.toLowerCase().includes(query))) return false;
+          if (onlyZones && getTaskZonesForMap(t, mapObj).length === 0) return false;
+          if (onlyKappa && !t.kappaRequired) return false;
+          if (onlyLk && !t.lightkeeperRequired) return false;
+          if (hideDone && completedTaskIds.has(t.id)) return false;
+          if (onlySelected && !selectedTaskIds.has(t.id)) return false;
+          return true;
+        })
+        .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+
+      status.textContent = `${mapObj.name}: ${filtered.length} visibles · Hechas: ${doneInMap}/${mapTasks.length} · Kappa: ${kappaDone}/${kappaTotal}`;
+
+      filtered.forEach(task => {
+        const zones = getTaskZonesForMap(task, mapObj);
+        const isDone = completedTaskIds.has(task.id);
+
+        const item = document.createElement("div");
+        item.className = `quest-item ${isDone ? "done" : ""}`;
+
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.checked = selectedTaskIds.has(task.id);
+        checkbox.addEventListener("change", () => {
+          if (checkbox.checked) selectedTaskIds.add(task.id);
+          else selectedTaskIds.delete(task.id);
+          saveState();
+          if (onlySelected) renderQuestList();
+          renderChecklist();
+          drawMarkersAndRoute();
+        });
+
+        const body = document.createElement("div");
+        body.className = "quest-body";
+
+        const title = document.createElement("div");
+        title.className = "quest-title";
+        title.innerHTML = `
+          <span>${escapeHtml(task.name)}</span>
+          ${task.kappaRequired ? `<span class="pill-kappa">KAPPA</span>` : ""}
+          ${task.lightkeeperRequired ? `<span class="pill-lk">LK</span>` : ""}
+        `;
+        title.addEventListener("click", () => {
+          checkbox.checked = !checkbox.checked;
+          checkbox.dispatchEvent(new Event("change"));
+        });
+
+        const meta = document.createElement("div");
+        meta.className = "quest-meta";
+        meta.innerHTML = `
+          <span class="${zones.length > 0 ? "badge-ok" : "badge-nozone"}">
+            ${zones.length > 0 ? `● ${zones.length} zona(s)` : "○ Sin zona"}
+          </span>
+          ${task.wikiLink ? `<a href="${task.wikiLink}" target="_blank">Wiki</a>` : ""}
+        `;
+
+        body.appendChild(title);
+        body.appendChild(meta);
+
+        const doneBtn = document.createElement("button");
+        doneBtn.className = `done-btn ${isDone ? "is-done" : ""}`;
+        doneBtn.textContent = "✓";
+        doneBtn.title = isDone ? "Marcar como pendiente" : "Marcar misión completada";
+        doneBtn.addEventListener("click", () => {
+          if (completedTaskIds.has(task.id)) {
+            completedTaskIds.delete(task.id);
+          } else {
+            completedTaskIds.add(task.id);
+            selectedTaskIds.delete(task.id);
+          }
+          saveState();
+          renderQuestList();
+          renderChecklist();
+          drawMarkersAndRoute();
+        });
+
+        item.appendChild(checkbox);
+        item.appendChild(body);
+        item.appendChild(doneBtn);
+        list.appendChild(item);
+      });
+    }
+
+    // --- 11. Optimizador de Ruta 2-Opt (Start -> Objetivos -> End) ---
+    function optimizeRoute2Opt(points, startPos, endPos) {
+      if (points.length <= 1) return points;
+
+      // Fase 1: Vecino Más Cercano
+      const unvisited = [...points];
+      const route = [];
+      let curr = startPos || unvisited[0].latLng;
+
+      if (!startPos) {
+        route.push(unvisited.shift());
+        curr = route[0].latLng;
+      }
+
+      while (unvisited.length > 0) {
+        let bestIdx = 0;
+        let bestD = Infinity;
+        for (let i = 0; i < unvisited.length; i++) {
+          const d = dist(curr, unvisited[i].latLng);
+          if (d < bestD) { bestD = d; bestIdx = i; }
+        }
+        const next = unvisited.splice(bestIdx, 1)[0];
+        route.push(next);
+        curr = next.latLng;
+      }
+
+      // Fase 2: Refinamiento 2-Opt (elimina cruces)
+      if (route.length <= 2) return route;
+
+      const totalPathDist = (arr) => {
+        let d = 0;
+        if (startPos) d += dist(startPos, arr[0].latLng);
+        for (let i = 1; i < arr.length; i++) d += dist(arr[i - 1].latLng, arr[i].latLng);
+        if (endPos) d += dist(arr[arr.length - 1].latLng, endPos);
+        return d;
+      };
+
+      let improved = true;
+      let guard = 0;
+      while (improved && guard < 120) {
+        improved = false;
+        guard++;
+        let bestTotal = totalPathDist(route);
+
+        for (let i = 0; i < route.length - 1; i++) {
+          for (let k = i + 1; k < route.length; k++) {
+            const candidate = [
+              ...route.slice(0, i),
+              ...route.slice(i, k + 1).reverse(),
+              ...route.slice(k + 1)
+            ];
+            const candTotal = totalPathDist(candidate);
+            if (candTotal + 0.05 < bestTotal) {
+              route.splice(0, route.length, ...candidate);
+              bestTotal = candTotal;
+              improved = true;
+            }
+          }
+        }
+      }
+
+      return route;
+    }
+
+    function drawMarkersAndRoute() {
+      zonesLayer.clearLayers();
+      routeLayer.clearLayers();
+      markersLayer.clearLayers();
+
+      const summaryBox = document.getElementById("route-summary");
+      const stepsEl = document.getElementById("route-steps");
+      const distEl = document.getElementById("route-dist");
+      stepsEl.innerHTML = "";
+
+      const mapObj = getSelectedMapObj();
+      if (!mapObj) {
+        summaryBox.style.display = "none";
+        return;
+      }
+
+      const cfg = getMapConfig(mapObj) || { coordinateRotation: 0 };
+      const showZones = document.getElementById("layerZones").checked;
+      const useLiveAsStart = document.getElementById("live-toggle").checked &&
+                             document.getElementById("live-route-toggle").checked &&
+                             livePlayerData && livePlayerData.latLng;
+
+      const effectiveStart = useLiveAsStart ? livePlayerData.latLng : spawnPoint;
+      const points = [];
+
+      allTasks.forEach(task => {
+        if (!selectedTaskIds.has(task.id)) return;
+        const zones = getTaskZonesForMap(task, mapObj);
+        zones.forEach(z => {
+          points.push({
+            task,
+            description: z.description,
+            elevation: z.pos.y || 0,
+            outline: z.outline,
+            latLng: gamePosToLatLng(z.pos, cfg.coordinateRotation)
+          });
+        });
+      });
+
+      if (spawnPoint && !useLiveAsStart) {
+        L.marker(spawnPoint, {
+          icon: L.divIcon({ className: "", html: `<div class="spawn-badge">SPAWN</div>`, iconSize: [0, 0] })
+        }).addTo(markersLayer);
+      }
+      if (extractPoint && !selectedExtractName) {
+        L.marker(extractPoint, {
+          icon: L.divIcon({ className: "", html: `<div class="extract-badge">EXTRACCIÓN</div>`, iconSize: [0, 0] })
+        }).addTo(markersLayer);
+      }
+
+      if (points.length === 0) {
+        summaryBox.style.display = "none";
+        return;
+      }
+
+      const ordered = optimizeRoute2Opt(points, effectiveStart, extractPoint);
+      const routeCoords = [];
+      if (effectiveStart) routeCoords.push(effectiveStart);
+
+      const placedCoords = [];
+
+      ordered.forEach((p, i) => {
+        routeCoords.push(p.latLng);
+
+        if (showZones && p.outline && p.outline.length >= 3) {
+          const polyLatLngs = p.outline.map(pt => gamePosToLatLng(pt, cfg.coordinateRotation));
+          L.polygon(polyLatLngs, {
+            color: "#f5b942",
+            weight: 1.5,
+            fillColor: "#f5b942",
+            fillOpacity: 0.22
+          }).addTo(zonesLayer);
+        }
+
+        let displayPos = [...p.latLng];
+        const overlaps = placedCoords.filter(c => dist(c, displayPos) < 4).length;
+        if (overlaps > 0) {
+          const angle = overlaps * 1.25;
+          displayPos = [displayPos[0] + Math.sin(angle) * 5, displayPos[1] + Math.cos(angle) * 5];
+        }
+        placedCoords.push(displayPos);
+
+        const marker = L.marker(displayPos, {
+          icon: L.divIcon({
+            className: "",
+            html: `<div class="route-badge">#${i + 1}</div>`,
+            iconSize: [0, 0]
+          })
+        })
+          .addTo(markersLayer)
+          .bindPopup(`
+            <b>#${i + 1} ${escapeHtml(p.task.name)}</b><br>
+            <small>${escapeHtml(p.description)}</small><br>
+            <small>Elevación (Y): ${p.elevation.toFixed(1)} m</small>
+            ${p.task.wikiLink ? `<br><a href="${p.task.wikiLink}" target="_blank">Ver en Wiki</a>` : ""}
+          `);
+
+        const stepDiv = document.createElement("div");
+        stepDiv.className = "route-step";
+        stepDiv.textContent = `#${i + 1} ${p.task.name}${p.description ? " — " + p.description : ""}`;
+        stepDiv.addEventListener("click", () => {
+          map.flyTo(displayPos, Math.max(map.getZoom(), 1), { duration: 0.5 });
+          marker.openPopup();
+        });
+        stepsEl.appendChild(stepDiv);
+      });
+
+      if (extractPoint) routeCoords.push(extractPoint);
+
+      let totalMeters = 0;
+      for (let i = 1; i < routeCoords.length; i++) {
+        totalMeters += dist(routeCoords[i - 1], routeCoords[i]);
+      }
+      distEl.textContent = `${Math.round(totalMeters)} m`;
+      summaryBox.style.display = "block";
+
+      if (routeCoords.length >= 2) {
+        L.polyline(routeCoords, { color: "#f5b942", weight: 3, dashArray: "8, 8" }).addTo(routeLayer);
+      }
+    }
+
+    // --- 12. Live Tracking (Polling a server.py cada 1.2s) ---
+    function renderLivePlayerMarker() {
+      livePlayerLayer.clearLayers();
+      if (!document.getElementById("live-toggle").checked || !livePlayerData) return;
+
+      const mapObj = getSelectedMapObj();
+      const cfg = getMapConfig(mapObj);
+      if (!cfg) return;
+
+      const latLng = gamePosToLatLng(livePlayerData.pos, cfg.coordinateRotation);
+      livePlayerData.latLng = latLng;
+
+      // Ajustar ángulo del cono de visión a la rotación del mapa
+      const heading = ((livePlayerData.yaw - (cfg.coordinateRotation || 0)) % 360 + 360) % 360;
+
+      const icon = L.divIcon({
+        className: "",
+        html: `
+          <div class="player-marker">
+            <div class="player-cone" style="transform: translate(-50%, -100%) rotate(${heading}deg);"></div>
+            <div class="player-dot"></div>
+          </div>
+        `,
+        iconSize: [0, 0]
+      });
+
+      L.marker(latLng, { icon, zIndexOffset: 1000 })
+        .addTo(livePlayerLayer)
+        .bindTooltip(`Tu posición (Y: ${livePlayerData.pos.y.toFixed(1)} m)`);
+    }
+
+    async function pollLivePosition() {
+      const dot = document.getElementById("live-dot");
+      const statusEl = document.getElementById("live-status");
+
+      try {
+        const res = await fetch("/api/live-position");
+        if (!res.ok) throw new Error("Servidor sin respuesta");
+        const data = await res.json();
+
+        if (!data.folderExists) {
+          dot.className = "warn";
+          statusEl.textContent = "Carpeta no encontrada (abre ⚙)";
+          return;
+        }
+        if (!data.found) {
+          dot.className = "online";
+          statusEl.textContent = "Live ON · Toma una captura en raid";
+          return;
+        }
+
+        dot.className = "online";
+        statusEl.textContent = `Live: X ${data.pos.x.toFixed(0)} · Z ${data.pos.z.toFixed(0)} · Y ${data.pos.y.toFixed(1)}m`;
+
+        if (data.mtime !== lastShotMtime) {
+          lastShotMtime = data.mtime;
+          livePlayerData = { pos: data.pos, yaw: data.yaw, latLng: null };
+          renderLivePlayerMarker();
+          autoSelectFloorByHeight(data.pos.y);
+
+          if (document.getElementById("live-route-toggle").checked) {
+            drawMarkersAndRoute();
+          }
+          if (livePlayerData.latLng) {
+            map.panTo(livePlayerData.latLng, { animate: true });
+          }
+        }
+      } catch (err) {
+        dot.className = "";
+        statusEl.textContent = "Live Tracking: error de conexión";
+      }
+    }
+
+    document.getElementById("live-toggle").addEventListener("change", (e) => {
+      if (e.target.checked) {
+        lastShotMtime = 0;
+        pollLivePosition();
+        liveInterval = setInterval(pollLivePosition, 1200);
+      } else {
+        clearInterval(liveInterval);
+        liveInterval = null;
+        livePlayerLayer.clearLayers();
+        document.getElementById("live-dot").className = "";
+        document.getElementById("live-status").textContent = "Live Tracking: OFF";
+        drawMarkersAndRoute();
+      }
+    });
+
+    document.getElementById("live-route-toggle").addEventListener("change", drawMarkersAndRoute);
+
+    // --- 13. Modal Configuración de Carpeta ---
+    const modal = document.getElementById("settings-modal");
+    const folderInput = document.getElementById("folder-input");
+    const folderStatus = document.getElementById("folder-status");
+
+    document.getElementById("settingsBtn").addEventListener("click", async () => {
+      modal.style.display = "flex";
+      try {
+        const res = await fetch("/api/config");
+        const data = await res.json();
+        folderInput.value = data.screenshots_folder || "";
+        folderStatus.textContent = data.exists ? "✅ Carpeta encontrada correctamente." : "⚠️ Esa ruta no existe en este PC.";
+      } catch (_) {
+        folderStatus.textContent = "No se pudo consultar server.py.";
+      }
+    });
+
+    document.getElementById("close-modal-btn").addEventListener("click", () => { modal.style.display = "none"; });
+    document.getElementById("save-folder-btn").addEventListener("click", async () => {
+      try {
+        const res = await fetch("/api/config", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ screenshots_folder: folderInput.value.trim() })
+        });
+        const data = await res.json();
+        folderStatus.textContent = data.exists
+          ? "✅ Ruta guardada y verificada."
+          : "⚠️ Ruta guardada, pero Windows dice que esa carpeta aún no existe.";
+        lastShotMtime = 0;
+        if (document.getElementById("live-toggle").checked) pollLivePosition();
+      } catch (err) {
+        folderStatus.textContent = "Error al guardar: " + err.message;
+      }
+    });
+
+    // --- 14. Compartir ruta por URL ---
+    document.getElementById("shareBtn").addEventListener("click", () => {
+      const mapObj = getSelectedMapObj();
+      const params = new URLSearchParams();
+      if (mapObj) params.set("map", mapObj.normalizedName);
+      if (selectedTaskIds.size > 0) params.set("tasks", [...selectedTaskIds].join(","));
+      if (spawnPoint) params.set("spawn", `${spawnPoint[0].toFixed(1)},${spawnPoint[1].toFixed(1)}`);
+      if (extractPoint) params.set("extract", `${extractPoint[0].toFixed(1)},${extractPoint[1].toFixed(1)}`);
+
+      const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
+      window.history.replaceState({}, "", `?${params.toString()}`);
+      if (navigator.clipboard) {
+        navigator.clipboard.writeText(shareUrl).then(() => showToast("¡Enlace de ruta copiado al portapapeles!"));
+      } else {
+        prompt("Copia este enlace para tu escuadrón:", shareUrl);
+      }
+    });
+
+    // --- 15. Eventos UI generales ---
+    const spawnBtn = document.getElementById("spawnBtn");
+    const extractBtn = document.getElementById("extractBtn");
+
+    function setClickMode(mode) {
+      clickMode = clickMode === mode ? null : mode;
+      spawnBtn.classList.toggle("active-spawn", clickMode === "spawn");
+      spawnBtn.classList.toggle("secondary", clickMode !== "spawn");
+      extractBtn.classList.toggle("active-extract", clickMode === "extract");
+      extractBtn.classList.toggle("secondary", clickMode !== "extract");
+      map.getContainer().style.cursor = clickMode ? "crosshair" : "";
+    }
+
+    spawnBtn.addEventListener("click", () => setClickMode("spawn"));
+    extractBtn.addEventListener("click", () => setClickMode("extract"));
+
+    map.on("click", (e) => {
+      if (!clickMode) return;
+      if (clickMode === "spawn") spawnPoint = [e.latlng.lat, e.latlng.lng];
+      if (clickMode === "extract") {
+        extractPoint = [e.latlng.lat, e.latlng.lng];
+        selectedExtractName = null;
+        renderMapExtras();
+      }
+      setClickMode(null);
+      drawMarkersAndRoute();
+    });
+
+    document.getElementById("mapSelect").addEventListener("change", async () => {
+      spawnPoint = null;
+      extractPoint = null;
+      selectedExtractName = null;
+      setClickMode(null);
+      await renderMapOverlay();
+      renderBossBar();
+      renderMapExtras();
+      renderLivePlayerMarker();
+      renderQuestList();
+      renderChecklist();
+      drawMarkersAndRoute();
+    });
+
+    document.getElementById("reloadBtn").addEventListener("click", loadApiData);
+    document.getElementById("gameMode").addEventListener("change", loadApiData);
+    document.getElementById("language").addEventListener("change", loadApiData);
+    document.getElementById("searchInput").addEventListener("input", renderQuestList);
+
+    ["onlyZonesToggle", "onlyKappaToggle", "onlyLkToggle", "hideDoneToggle", "onlySelectedToggle"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderQuestList);
+    });
+
+    ["layerPmcExtracts", "layerSharedExtracts", "layerScavExtracts", "layerBosses"].forEach(id => {
+      document.getElementById(id).addEventListener("change", renderMapExtras);
+    });
+    document.getElementById("layerZones").addEventListener("change", drawMarkersAndRoute);
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      selectedTaskIds.clear();
+      spawnPoint = null;
+      extractPoint = null;
+      selectedExtractName = null;
+      setClickMode(null);
+      saveState();
+      renderMapExtras();
+      renderQuestList();
+      renderChecklist();
+      drawMarkersAndRoute();
+    });
+
+    // Arrancar
+    loadApiData();
+  </script>
+</body>
+</html>
