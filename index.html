@@ -8,25 +8,35 @@
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #14171c; }
+    ::-webkit-scrollbar-thumb { background: #333a47; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #485264; }
+
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: #121417;
+      background: #101216;
       color: #e4e6eb;
       display: flex;
       height: 100vh;
       overflow: hidden;
     }
 
-    /* Sidebar */
+    /* Sidebar principal */
     #sidebar {
-      width: 420px;
-      background: #181b20;
-      border-right: 1px solid #2b303a;
+      width: 400px;
+      background: #171a20;
+      border-right: 1px solid #2a303c;
       display: flex;
       flex-direction: column;
-      padding: 12px;
-      gap: 8px;
       z-index: 20;
+    }
+    .sidebar-top {
+      padding: 12px 12px 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      border-bottom: 1px solid #262c36;
     }
     .header-row {
       display: flex;
@@ -34,15 +44,16 @@
       justify-content: space-between;
       gap: 6px;
     }
-    h1 { font-size: 1.12rem; color: #f5b942; letter-spacing: 0.3px; }
+    h1 { font-size: 1.08rem; color: #f5b942; letter-spacing: 0.3px; }
     .controls { display: flex; gap: 6px; }
+
     select, input[type="text"], button {
-      background: #23272f;
+      background: #22262e;
       color: #e4e6eb;
-      border: 1px solid #383e4a;
+      border: 1px solid #353c48;
       border-radius: 6px;
       padding: 6px 9px;
-      font-size: 0.82rem;
+      font-size: 0.81rem;
     }
     select, input[type="text"] { width: 100%; }
     button {
@@ -55,130 +66,80 @@
       transition: opacity 0.15s, background 0.15s;
     }
     button:hover { opacity: 0.9; }
-    button.secondary { background: #323844; color: #e4e6eb; border: 1px solid #414958; font-weight: 600; }
-    button.secondary:hover { background: #3f4654; }
-    button.icon-btn { padding: 5px 8px; font-size: 0.8rem; }
+    button.secondary { background: #2b313c; color: #e4e6eb; border: 1px solid #3d4554; font-weight: 600; }
+    button.secondary:hover { background: #363e4c; }
+    button.icon-btn { padding: 5px 8px; font-size: 0.78rem; }
     button.active-spawn { background: #22c55e; color: #052e16; }
     button.active-extract { background: #ef4444; color: #ffffff; }
 
-    /* Filtros tipo chips */
+    /* Pestañas del sidebar */
+    .tabs-bar {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: #13161b;
+      border-bottom: 1px solid #262c36;
+      padding: 6px 10px 0 10px;
+      gap: 6px;
+    }
+    .tab-btn {
+      background: transparent;
+      color: #9aa0a6;
+      border: none;
+      border-bottom: 2px solid transparent;
+      border-radius: 6px 6px 0 0;
+      padding: 7px 6px;
+      font-size: 0.79rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tab-btn:hover { color: #e4e6eb; background: #1d2129; opacity: 1; }
+    .tab-btn.active {
+      color: #f5b942;
+      background: #171a20;
+      border-bottom-color: #f5b942;
+    }
+    .tab-pill {
+      background: #2c3340;
+      color: #d1d5db;
+      font-size: 0.68rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-weight: 700;
+    }
+    .tab-btn.active .tab-pill { background: #3d3116; color: #f5b942; }
+
+    .tab-pane {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 10px 12px;
+      gap: 8px;
+      overflow: hidden;
+    }
+    .tab-pane.active { display: flex; }
+
+    /* Chips de filtro */
     .filter-chips { display: flex; flex-wrap: wrap; gap: 5px; }
     .chip {
       display: inline-flex;
       align-items: center;
       gap: 4px;
-      background: #23272f;
-      border: 1px solid #353b47;
+      background: #22262e;
+      border: 1px solid #323845;
       border-radius: 999px;
       padding: 3px 8px;
-      font-size: 0.72rem;
-      color: #b0b6c0;
+      font-size: 0.71rem;
+      color: #aeb5c0;
       cursor: pointer;
       user-select: none;
     }
     .chip input { accent-color: #f5b942; cursor: pointer; }
-    .chip:has(input:checked) { border-color: #f5b942; color: #f5b942; background: #2a261c; }
+    .chip:has(input:checked) { border-color: #f5b942; color: #f5b942; background: #2a251a; }
 
-    /* Barra de bosses y estado */
-    #status { font-size: 0.75rem; color: #9aa0a6; line-height: 1.35; }
-    #boss-bar {
-      display: none;
-      background: #261b1e;
-      border: 1px solid #592931;
-      border-radius: 6px;
-      padding: 6px 8px;
-      font-size: 0.74rem;
-      color: #fda4af;
-      line-height: 1.35;
-    }
-
-    /* Paneles colapsables (Checklist y Orden de Raid) */
-    .panel-box {
-      display: none;
-      background: #14171c;
-      border: 1px solid #2e3440;
-      border-radius: 6px;
-      padding: 8px 10px;
-      font-size: 0.77rem;
-      max-height: 165px;
-      overflow-y: auto;
-    }
-    .panel-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      color: #f5b942;
-      font-weight: 700;
-      margin-bottom: 5px;
-      font-size: 0.78rem;
-    }
-    .checklist-item {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 3px 2px;
-      border-bottom: 1px solid #20242c;
-      color: #d1d5db;
-    }
-    .checklist-item:last-child { border-bottom: none; }
-    .checklist-item input { accent-color: #22c55e; cursor: pointer; }
-    .checklist-item img { width: 20px; height: 20px; object-fit: contain; border-radius: 3px; background: #1e222a; }
-    .checklist-item.checked span { text-decoration: line-through; opacity: 0.5; }
-    .tag-key { background: #3b2f12; color: #f5b942; padding: 1px 5px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; }
-    .tag-item { background: #172e3a; color: #38bdf8; padding: 1px 5px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; }
-
-    /* Resumen de ruta por paradas/objetivos */
-    .route-stop-card {
-      background: #1b1f26;
-      border: 1px solid #2b323e;
-      border-radius: 5px;
-      padding: 5px 7px;
-      margin-bottom: 5px;
-      cursor: pointer;
-    }
-    .route-stop-card:hover { border-color: #f5b942; background: #222731; }
-    .route-stop-card:last-child { margin-bottom: 0; }
-    .route-stop-head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-weight: 700;
-      color: #f3f4f6;
-      font-size: 0.76rem;
-    }
-    .route-stop-sub {
-      margin-top: 3px;
-      padding-left: 8px;
-      border-left: 2px solid #3b4252;
-      display: flex;
-      flex-direction: column;
-      gap: 2px;
-    }
-    .route-obj-line {
-      font-size: 0.72rem;
-      color: #b4bac4;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .route-obj-line.obj-done { text-decoration: line-through; opacity: 0.45; }
-    .pill-multi {
-      background: #92400e;
-      color: #fef3c7;
-      font-size: 0.65rem;
-      padding: 1px 5px;
-      border-radius: 999px;
-      font-weight: 700;
-    }
-    .pill-choice {
-      background: #0c4a6e;
-      color: #bae6fd;
-      font-size: 0.65rem;
-      padding: 1px 5px;
-      border-radius: 999px;
-      font-weight: 700;
-    }
+    #status { font-size: 0.74rem; color: #9aa0a6; line-height: 1.35; }
 
     /* Lista de misiones */
     #quest-list {
@@ -190,17 +151,18 @@
       padding-right: 4px;
     }
     .quest-item {
-      background: #21252c;
-      border: 1px solid #2f3540;
+      background: #1f232b;
+      border: 1px solid #2d333f;
       border-radius: 6px;
-      padding: 7px 9px;
+      padding: 8px 9px;
       display: flex;
       align-items: flex-start;
       gap: 8px;
-      font-size: 0.83rem;
+      font-size: 0.82rem;
     }
     .quest-item:hover { border-color: #f5b942; }
-    .quest-item.done { opacity: 0.55; background: #191d22; }
+    .quest-item.selected { border-color: #c28e27; background: #24231e; }
+    .quest-item.done { opacity: 0.5; background: #181b20; }
     .quest-item.done .quest-title { text-decoration: line-through; }
     .quest-item input[type="checkbox"] { margin-top: 3px; accent-color: #f5b942; cursor: pointer; }
     .quest-body { flex: 1; min-width: 0; }
@@ -208,38 +170,211 @@
     .quest-meta { font-size: 0.71rem; color: #8b929c; margin-top: 3px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .quest-meta a { color: #7ab7ff; text-decoration: none; }
     .badge-ok { color: #2ecc71; font-weight: 600; }
-    .badge-nozone { color: #9aa0a6; }
-    .pill-kappa { background: #4c1d95; color: #ddd6fe; font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
-    .pill-lk { background: #1e3a5f; color: #93c5fd; font-size: 0.64rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .badge-nozone { color: #8b929c; }
+    .pill-kappa { background: #4c1d95; color: #ddd6fe; font-size: 0.63rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .pill-lk { background: #1e3a5f; color: #93c5fd; font-size: 0.63rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
+    .pill-choice { background: #0c4a6e; color: #bae6fd; font-size: 0.63rem; padding: 1px 5px; border-radius: 4px; font-weight: 700; }
     .done-btn {
-      background: #2a303b;
+      background: #282e39;
       color: #9aa0a6;
-      border: 1px solid #3c4352;
+      border: 1px solid #394050;
       border-radius: 5px;
       padding: 2px 7px;
-      font-size: 0.74rem;
-      cursor: pointer;
+      font-size: 0.73rem;
     }
     .done-btn.is-done { background: #166534; color: #dcfce7; border-color: #22c55e; }
 
-    /* Contenedor del Mapa + Controles flotantes */
+    #go-route-bar {
+      display: none;
+      padding-top: 6px;
+      border-top: 1px solid #262c36;
+    }
+
+    /* Pestaña Ruta */
+    .route-toolbar {
+      background: #1d2129;
+      border: 1px solid #2d3340;
+      border-radius: 7px;
+      padding: 8px 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .route-metrics {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.8rem;
+    }
+    .route-metrics strong { color: #f5b942; font-size: 0.92rem; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 0.73rem;
+      color: #aeb5c0;
+    }
+    .slider-row input[type="range"] { flex: 1; accent-color: #f5b942; cursor: pointer; }
+
+    #route-steps {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      padding-right: 4px;
+    }
+    .route-stop-card {
+      background: #1e222a;
+      border: 1px solid #2f3644;
+      border-radius: 7px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .route-stop-card:hover { border-color: #f5b942; background: #242934; }
+    .route-stop-card.active-card { border-color: #f5b942; box-shadow: 0 0 0 1px rgba(245, 185, 66, 0.35); }
+    .route-stop-card.done-card { opacity: 0.55; border-color: #166534; }
+    .route-stop-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .stop-num-pill {
+      background: #f5b942;
+      color: #121417;
+      font-weight: 800;
+      font-size: 0.74rem;
+      padding: 1px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .done-card .stop-num-pill { background: #22c55e; color: #052e16; }
+    .stop-title-text {
+      flex: 1;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #f3f4f6;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .stop-obj-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding-left: 4px;
+    }
+    .stop-obj-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 6px;
+      font-size: 0.74rem;
+      color: #c7cdd6;
+      line-height: 1.3;
+    }
+    .stop-obj-row input { margin-top: 2px; accent-color: #22c55e; cursor: pointer; }
+    .stop-obj-row.is-done span { text-decoration: line-through; opacity: 0.5; }
+    .choice-inline-btn {
+      margin-top: 4px;
+      background: #0c4a6e;
+      color: #e0f2fe;
+      border: 1px solid #38bdf8;
+      border-radius: 5px;
+      padding: 3px 8px;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+
+    /* Pestaña Pre-Raid */
+    #boss-bar {
+      display: none;
+      background: #271a1e;
+      border: 1px solid #5c2832;
+      border-radius: 7px;
+      padding: 8px 10px;
+      font-size: 0.76rem;
+      color: #fda4af;
+      line-height: 1.45;
+    }
+    #checklist-items {
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding-right: 4px;
+    }
+    .checklist-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 9px;
+      background: #1f232b;
+      border: 1px solid #2d333f;
+      border-radius: 6px;
+      font-size: 0.79rem;
+      color: #d8dde6;
+      cursor: pointer;
+    }
+    .checklist-item input { accent-color: #22c55e; cursor: pointer; }
+    .checklist-item img { width: 24px; height: 24px; object-fit: contain; border-radius: 4px; background: #14171c; }
+    .checklist-item.checked { opacity: 0.5; }
+    .checklist-item.checked .prep-name { text-decoration: line-through; }
+    .tag-key { background: #3b2f12; color: #f5b942; padding: 2px 6px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; }
+    .tag-item { background: #143042; color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-size: 0.66rem; font-weight: 700; }
+    .empty-hint {
+      text-align: center;
+      color: #7c8594;
+      font-size: 0.8rem;
+      padding: 26px 14px;
+      line-height: 1.5;
+    }
+
+    /* Mapa y controles flotantes */
     #map-wrapper { position: relative; flex: 1; height: 100%; }
     #map { width: 100%; height: 100%; background: #0b0d10; }
 
     .map-overlay-box {
       position: absolute;
       z-index: 900;
-      background: rgba(20, 23, 28, 0.92);
-      border: 1px solid #353c48;
+      background: rgba(20, 23, 29, 0.93);
+      border: 1px solid #323946;
       border-radius: 8px;
       padding: 8px 10px;
       backdrop-filter: blur(6px);
-      font-size: 0.76rem;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.5);
+      font-size: 0.75rem;
+      box-shadow: 0 4px 18px rgba(0, 0, 0, 0.55);
     }
-    #layer-controls { top: 12px; right: 12px; display: flex; flex-direction: column; gap: 5px; min-width: 185px; }
-    #layer-controls label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #d1d5db; }
-    #layer-controls input { accent-color: #f5b942; }
+
+    #live-bar {
+      top: 12px;
+      left: 54px;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    #live-dot { width: 9px; height: 9px; border-radius: 50%; background: #6b7280; display: inline-block; }
+    #live-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
+    #live-dot.warn { background: #f59e0b; }
+
+    #layer-controls { top: 12px; right: 12px; min-width: 175px; }
+    .layer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      color: #f5b942;
+      cursor: pointer;
+      user-select: none;
+    }
+    #layer-body { display: flex; flex-direction: column; gap: 5px; margin-top: 6px; }
+    #layer-body.collapsed { display: none; }
+    #layer-body label { display: flex; align-items: center; gap: 6px; cursor: pointer; color: #d1d5db; }
+    #layer-body input { accent-color: #f5b942; }
 
     #floor-controls {
       display: none;
@@ -255,31 +390,116 @@
       border: 1px solid #39414f;
       border-radius: 5px;
       padding: 4px 8px;
-      font-size: 0.74rem;
+      font-size: 0.73rem;
       text-align: left;
       font-weight: 600;
     }
     .floor-btn.active { background: #f5b942; color: #121417; border-color: #f5b942; }
 
-    #live-bar {
-      top: 12px;
-      left: 56px;
+    /* Panel Inspector flotante (reemplaza popups blancos amontonados) */
+    #stop-inspector {
+      display: none;
+      bottom: 16px;
+      left: 16px;
+      width: 350px;
+      max-width: calc(100% - 32px);
+      max-height: 54vh;
+      flex-direction: column;
+      gap: 8px;
+      padding: 11px 12px;
+      border-color: #464f61;
+    }
+    .insp-head {
       display: flex;
       align-items: center;
-      gap: 10px;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid #2b323f;
+      padding-bottom: 7px;
     }
-    #live-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      background: #6b7280;
-      display: inline-block;
+    .insp-title { font-weight: 800; font-size: 0.88rem; color: #f5b942; }
+    .insp-close {
+      background: #2a303b;
+      color: #cbd5e1;
+      border: none;
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 0.75rem;
     }
-    #live-dot.online { background: #22c55e; box-shadow: 0 0 8px #22c55e; }
-    #live-dot.warn { background: #f59e0b; }
+    #insp-content {
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding-right: 3px;
+    }
+    .insp-quest-card {
+      background: #1a1e26;
+      border: 1px solid #2d3545;
+      border-radius: 6px;
+      padding: 8px 9px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .insp-quest-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #f8fafc;
+    }
+    .insp-quest-title a { color: #7ab7ff; font-size: 0.71rem; text-decoration: none; }
+    .insp-obj-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 7px;
+      font-size: 0.76rem;
+      color: #d1d5db;
+      line-height: 1.35;
+      cursor: pointer;
+    }
+    .insp-obj-item input { margin-top: 2px; accent-color: #22c55e; cursor: pointer; }
+    .insp-obj-item.done-row { opacity: 0.5; text-decoration: line-through; }
+    .insp-elev { display: block; font-size: 0.69rem; color: #8c96a6; margin-top: 1px; }
+    .insp-choice-box {
+      background: #0f2536;
+      border: 1px solid #1e4b6b;
+      border-radius: 5px;
+      padding: 6px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.72rem;
+      color: #bae6fd;
+    }
+    .insp-choice-actions { display: flex; gap: 5px; }
+    .insp-choice-actions button { flex: 1; padding: 4px 7px; font-size: 0.71rem; }
 
-    /* Pines tácticos en Leaflet */
+    /* Banner superior-inferior cuando se está eligiendo ubicación alternativa */
+    #choice-banner {
+      display: none;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 950;
+      background: rgba(12, 54, 82, 0.96);
+      border: 1.5px solid #38bdf8;
+      border-radius: 10px;
+      padding: 10px 14px;
+      max-width: 540px;
+      width: max-content;
+      box-shadow: 0 6px 24px rgba(0, 0, 0, 0.7);
+      align-items: center;
+      gap: 12px;
+    }
+    #choice-banner-text { font-size: 0.78rem; color: #e0f2fe; line-height: 1.35; }
+    #choice-banner-text b { color: #ffffff; }
+
+    /* Pines limpios en el mapa */
     .route-badge {
+      position: relative;
       width: max-content;
       min-width: 28px;
       height: 28px;
@@ -295,19 +515,24 @@
       justify-content: center;
       gap: 4px;
       white-space: nowrap;
-      box-shadow: 0 2px 9px rgba(0, 0, 0, 0.8);
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.85);
       transform: translate(-50%, -50%);
+      transition: transform 0.15s, opacity 0.15s;
     }
     .route-badge.multi-stop {
       background: #f59e0b;
       border: 2px solid #ffffff;
-      box-shadow: 0 0 12px rgba(245, 158, 11, 0.75);
+    }
+    .route-badge.selected-stop {
+      transform: translate(-50%, -50%) scale(1.18);
+      box-shadow: 0 0 0 3px rgba(245, 185, 66, 0.45), 0 4px 14px rgba(0, 0, 0, 0.9);
     }
     .route-badge.all-done {
       background: #22c55e;
       color: #052e16;
       border-color: #ffffff;
     }
+    .route-badge.dimmed { opacity: 0.28; }
     .badge-count {
       background: #121417;
       color: #f5b942;
@@ -316,19 +541,48 @@
       font-size: 10px;
       line-height: 16px;
     }
-    .alt-badge {
+    .choice-dot {
+      position: absolute;
+      top: -4px;
+      right: -4px;
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #121417;
+    }
+
+    /* Pines de opciones elegibles (solo visibles al elegir o si el usuario activa la capa) */
+    .alt-choice-pin {
       width: max-content;
-      background: rgba(14, 116, 144, 0.94);
-      color: #e0f2fe;
-      border: 1.5px dashed #7dd3fc;
+      background: #0284c7;
+      color: #ffffff;
+      border: 2px solid #e0f2fe;
       border-radius: 999px;
-      padding: 2px 8px;
-      font-size: 10.5px;
+      padding: 3px 9px;
+      font-size: 11px;
       font-weight: 800;
       white-space: nowrap;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.75);
       transform: translate(-50%, -50%);
+      cursor: pointer;
     }
+    .alt-choice-pin.is-current {
+      background: #f5b942;
+      color: #121417;
+      border-color: #ffffff;
+      box-shadow: 0 0 14px rgba(245, 185, 66, 0.9);
+    }
+    .alt-mini-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: rgba(56, 189, 248, 0.85);
+      border: 2px solid #0c4a6e;
+      transform: translate(-50%, -50%);
+      box-shadow: 0 0 6px rgba(56, 189, 248, 0.6);
+    }
+
     .spawn-badge {
       width: max-content;
       background: #22c55e;
@@ -336,9 +590,9 @@
       border: 2px solid #ffffff;
       border-radius: 6px;
       padding: 2px 7px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
       transform: translate(-50%, -50%);
     }
     .extract-badge {
@@ -348,47 +602,43 @@
       border: 2px solid #ffffff;
       border-radius: 6px;
       padding: 2px 7px;
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 800;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
       transform: translate(-50%, -50%);
     }
     .official-extract {
       width: max-content;
-      padding: 2px 6px;
+      padding: 1.5px 5px;
       border-radius: 4px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 700;
       white-space: nowrap;
-      border: 1px solid rgba(255, 255, 255, 0.75);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.7);
+      border: 1px solid rgba(255, 255, 255, 0.55);
+      box-shadow: 0 1px 5px rgba(0, 0, 0, 0.7);
       transform: translate(-50%, -50%);
-      opacity: 0.92;
+      opacity: 0.82;
     }
-    .official-extract.pmc { background: #15803d; color: #f0fdf4; }
-    .official-extract.scav { background: #c2410c; color: #fff7ed; }
-    .official-extract.shared { background: #0e7490; color: #ecfeff; }
-    .official-extract.selected-dest { border: 2px solid #f5b942; box-shadow: 0 0 10px #f5b942; }
+    .official-extract:hover { opacity: 1; }
+    .official-extract.pmc { background: #14532d; color: #dcfce7; }
+    .official-extract.scav { background: #9a3412; color: #ffedd5; }
+    .official-extract.shared { background: #155e75; color: #cffafe; }
+    .official-extract.selected-dest { opacity: 1; border: 2px solid #f5b942; box-shadow: 0 0 10px #f5b942; }
 
     .boss-pin {
       width: max-content;
-      background: rgba(153, 27, 27, 0.9);
+      background: rgba(153, 27, 27, 0.88);
       color: #fee2e2;
       border: 1px solid #fca5a5;
       border-radius: 999px;
       padding: 2px 6px;
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 800;
       transform: translate(-50%, -50%);
     }
 
-    /* Marcador de jugador en vivo */
-    .player-marker {
-      position: relative;
-      width: 24px;
-      height: 24px;
-      transform: translate(-50%, -50%);
-    }
+    /* Jugador en vivo */
+    .player-marker { position: relative; width: 24px; height: 24px; transform: translate(-50%, -50%); }
     .player-cone {
       position: absolute;
       left: 50%;
@@ -415,53 +665,13 @@
       transform: translate(-50%, -50%);
     }
 
-    /* Popups enriquecidos */
-    .leaflet-popup-content { margin: 10px 12px; min-width: 230px; max-width: 310px; }
-    .popup-header {
-      font-size: 13px;
-      font-weight: 800;
-      color: #111827;
-      border-bottom: 1px solid #e5e7eb;
-      padding-bottom: 5px;
-      margin-bottom: 6px;
+    /* Popups oscuros para extracciones */
+    .leaflet-popup-content-wrapper, .leaflet-popup-tip {
+      background: #1a1f28;
+      color: #e4e6eb;
+      border: 1px solid #394252;
     }
-    .popup-quest-block {
-      margin-bottom: 7px;
-      padding: 5px 6px;
-      background: #f3f4f6;
-      border-radius: 5px;
-    }
-    .popup-quest-block:last-child { margin-bottom: 0; }
-    .popup-quest-name {
-      font-weight: 700;
-      font-size: 12px;
-      color: #111827;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-    .popup-quest-name a { font-size: 11px; color: #2563eb; text-decoration: none; }
-    .popup-obj-row {
-      display: flex;
-      align-items: flex-start;
-      gap: 6px;
-      margin-top: 4px;
-      font-size: 11.5px;
-      color: #374151;
-      line-height: 1.3;
-    }
-    .popup-obj-row input { margin-top: 2px; cursor: pointer; accent-color: #16a34a; }
-    .popup-obj-row.done-row { text-decoration: line-through; opacity: 0.55; }
-    .popup-note {
-      margin-top: 4px;
-      padding: 4px 6px;
-      background: #e0f2fe;
-      color: #075985;
-      border-radius: 4px;
-      font-size: 11px;
-      line-height: 1.3;
-    }
+    .leaflet-popup-content { margin: 9px 11px; font-size: 12px; }
     .popup-btn {
       margin-top: 6px;
       width: 100%;
@@ -474,13 +684,8 @@
       border: none;
       cursor: pointer;
     }
-    .popup-btn.secondary-popup {
-      background: #e5e7eb;
-      color: #1f2937;
-      margin-top: 4px;
-    }
 
-    /* Modal configuración de carpeta */
+    /* Modal configuración */
     #settings-modal {
       display: none;
       position: fixed;
@@ -506,117 +711,175 @@
 
     #toast {
       position: fixed;
-      bottom: 20px;
+      top: 16px;
       left: 50%;
       transform: translateX(-50%);
       background: #22c55e;
       color: #052e16;
-      padding: 8px 16px;
+      padding: 7px 16px;
       border-radius: 999px;
       font-weight: 700;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       z-index: 3000;
       display: none;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
     }
   </style>
 </head>
 <body>
   <div id="sidebar">
-    <div class="header-row">
-      <h1>Tarkov Quest Router PRO</h1>
+    <div class="sidebar-top">
+      <div class="header-row">
+        <h1>Tarkov Quest Router</h1>
+        <div class="controls">
+          <button id="shareBtn" class="secondary icon-btn" title="Copiar enlace para tu escuadrón">🔗 Compartir</button>
+          <button id="settingsBtn" class="secondary icon-btn" title="Configurar carpeta de capturas">⚙</button>
+        </div>
+      </div>
+
       <div class="controls">
-        <button id="shareBtn" class="secondary icon-btn" title="Copiar enlace de ruta para tu escuadrón">🔗 Compartir</button>
-        <button id="settingsBtn" class="secondary icon-btn" title="Configurar carpeta de capturas">⚙</button>
+        <select id="gameMode">
+          <option value="regular">PvP (regular)</option>
+          <option value="pve">PvE</option>
+          <option value="pvp-season">PvP Season</option>
+        </select>
+        <select id="language">
+          <option value="es">Español (es)</option>
+          <option value="es-mx">Español (es-mx)</option>
+          <option value="en">English (en)</option>
+        </select>
       </div>
-    </div>
 
-    <div class="controls">
-      <select id="gameMode">
-        <option value="regular">PvP (regular)</option>
-        <option value="pve">PvE</option>
-        <option value="pvp-season">PvP Season</option>
+      <select id="mapSelect">
+        <option value="">Cargando mapas...</option>
       </select>
-      <select id="language">
-        <option value="es">Español (es)</option>
-        <option value="es-mx">Español (es-mx)</option>
-        <option value="en">English (en)</option>
-      </select>
     </div>
 
-    <select id="mapSelect">
-      <option value="">Cargando mapas...</option>
-    </select>
-
-    <input type="text" id="searchInput" placeholder="Buscar misión..." />
-
-    <div class="controls">
-      <button id="spawnBtn" class="secondary" style="flex:1;">+ Spawn</button>
-      <button id="extractBtn" class="secondary" style="flex:1;">+ Extracción</button>
-      <button id="clearBtn" class="secondary">Limpiar</button>
+    <!-- Navegación en 3 pestañas limpias -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-tab="quests">📋 Misiones <span id="badge-quests" class="tab-pill">0</span></button>
+      <button class="tab-btn" data-tab="route">🗺️ Ruta <span id="badge-route" class="tab-pill">0</span></button>
+      <button class="tab-btn" data-tab="prep">🎒 Pre-Raid <span id="badge-prep" class="tab-pill">0</span></button>
     </div>
 
-    <div class="filter-chips">
-      <label class="chip"><input type="checkbox" id="onlyZonesToggle" checked /> Zonas 3D</label>
-      <label class="chip"><input type="checkbox" id="onlyKappaToggle" /> Kappa</label>
-      <label class="chip"><input type="checkbox" id="onlyLkToggle" /> Lightkeeper</label>
-      <label class="chip"><input type="checkbox" id="hideDoneToggle" checked /> Ocultar hechas</label>
-      <label class="chip"><input type="checkbox" id="onlySelectedToggle" /> En ruta</label>
-      <button id="reloadBtn" class="secondary" style="padding:2px 8px; font-size:0.72rem; border-radius:999px;">↻ API</button>
-    </div>
+    <!-- PESTAÑA 1: MISIONES -->
+    <div id="tab-quests" class="tab-pane active">
+      <input type="text" id="searchInput" placeholder="Buscar misión..." />
 
-    <div id="status">Conectando con json.tarkov.dev...</div>
-    <div id="boss-bar"></div>
-
-    <!-- Checklist automática de Llaves e Ítems -->
-    <div id="checklist-box" class="panel-box">
-      <div class="panel-header">
-        <span>🎒 Pre-Raid (Llaves / Ítems)</span>
-        <span id="checklist-count">0</span>
+      <div class="filter-chips">
+        <label class="chip"><input type="checkbox" id="onlyZonesToggle" checked /> Zonas 3D</label>
+        <label class="chip"><input type="checkbox" id="onlyKappaToggle" /> Kappa</label>
+        <label class="chip"><input type="checkbox" id="onlyLkToggle" /> Lightkeeper</label>
+        <label class="chip"><input type="checkbox" id="hideDoneToggle" checked /> Ocultar hechas</label>
+        <label class="chip"><input type="checkbox" id="onlySelectedToggle" /> En ruta</label>
+        <button id="reloadBtn" class="secondary" style="padding:2px 8px; font-size:0.71rem; border-radius:999px;">↻ API</button>
       </div>
-      <div id="checklist-items"></div>
-    </div>
 
-    <!-- Orden óptimo de raid por paradas y objetivos -->
-    <div id="route-summary" class="panel-box">
-      <div class="panel-header">
-        <span>🗺️ Paradas y Objetivos (2-Opt)</span>
-        <span id="route-dist">0 m</span>
+      <div id="status">Conectando con json.tarkov.dev...</div>
+      <div id="quest-list"></div>
+
+      <div id="go-route-bar">
+        <button id="goRouteBtn" style="width:100%;">Ver plan de ruta →</button>
       </div>
-      <div id="route-steps"></div>
     </div>
 
-    <div id="quest-list"></div>
+    <!-- PESTAÑA 2: RUTA -->
+    <div id="tab-route" class="tab-pane">
+      <div class="route-toolbar">
+        <div class="route-metrics">
+          <span id="route-stops-count">0 paradas</span>
+          <strong id="route-dist">0 m</strong>
+        </div>
+
+        <div class="controls">
+          <button id="spawnBtn" class="secondary" style="flex:1;">+ Spawn</button>
+          <button id="extractBtn" class="secondary" style="flex:1;">+ Extracción</button>
+          <button id="clearBtn" class="secondary">Limpiar</button>
+        </div>
+
+        <div class="slider-row" title="Agrupa objetivos cercanos en un solo marcador para limpiar el mapa">
+          <span>Agrupar lugar:</span>
+          <input type="range" id="clusterRadiusRange" min="15" max="80" step="5" value="40" />
+          <span id="clusterRadiusVal" style="min-width:34px;text-align:right;color:#f5b942;font-weight:700;">40 m</span>
+        </div>
+
+        <label class="chip" style="width:fit-content;">
+          <input type="checkbox" id="skipDoneToggle" checked /> Saltar objetivos tachados en la línea
+        </label>
+      </div>
+
+      <div id="route-steps">
+        <div class="empty-hint">Marca tus misiones en la pestaña <b>Misiones</b> para generar la ruta óptima.</div>
+      </div>
+    </div>
+
+    <!-- PESTAÑA 3: PRE-RAID -->
+    <div id="tab-prep" class="tab-pane">
+      <div id="boss-bar"></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;font-size:0.78rem;color:#f5b942;font-weight:700;">
+        <span>Llaves e ítems para llevar</span>
+        <span id="checklist-count" style="color:#9aa0a6;font-weight:600;">0 ítems</span>
+      </div>
+      <div id="checklist-items">
+        <div class="empty-hint">Las llaves y marcadores necesarios aparecerán aquí cuando selecciones misiones.</div>
+      </div>
+    </div>
   </div>
 
+  <!-- MAPA -->
   <div id="map-wrapper">
     <div id="map"></div>
 
     <!-- Barra superior de Live Tracking -->
     <div id="live-bar" class="map-overlay-box">
       <span id="live-dot"></span>
-      <span id="live-status">Live Tracking: OFF</span>
+      <span id="live-status">Live: OFF</span>
       <label style="display:flex;align-items:center;gap:4px;cursor:pointer;">
         <input type="checkbox" id="live-toggle" /> Activar
       </label>
       <label style="display:flex;align-items:center;gap:4px;cursor:pointer;" title="Recalcula la ruta empezando desde tu última captura">
-        <input type="checkbox" id="live-route-toggle" checked /> Ruta desde mí
+        <input type="checkbox" id="live-route-toggle" checked /> Desde mí
       </label>
     </div>
 
-    <!-- Controles de capas -->
+    <!-- Capas plegables -->
     <div id="layer-controls" class="map-overlay-box">
-      <div style="font-weight:700;color:#f5b942;margin-bottom:2px;">Capas del Mapa</div>
-      <label><input type="checkbox" id="layerPmcExtracts" checked /> Extracciones PMC</label>
-      <label><input type="checkbox" id="layerSharedExtracts" checked /> Co-op / V-Ex</label>
-      <label><input type="checkbox" id="layerScavExtracts" /> Extracciones Scav</label>
-      <label><input type="checkbox" id="layerBosses" /> Bosses / Snipers</label>
-      <label><input type="checkbox" id="layerZones" checked /> Zonas de Misión</label>
-      <label><input type="checkbox" id="layerAlternatives" checked /> Opciones Elegibles</label>
+      <div id="layer-toggle-head" class="layer-header">
+        <span>Capas del Mapa</span>
+        <span id="layer-chevron">▾</span>
+      </div>
+      <div id="layer-body">
+        <label><input type="checkbox" id="layerPmcExtracts" checked /> Extracciones PMC</label>
+        <label><input type="checkbox" id="layerSharedExtracts" checked /> Co-op / V-Ex</label>
+        <label><input type="checkbox" id="layerScavExtracts" /> Extracciones Scav</label>
+        <label><input type="checkbox" id="layerBosses" /> Bosses / Snipers</label>
+        <label><input type="checkbox" id="layerZones" checked /> Zonas de Misión</label>
+        <label title="Muestra puntos azules discretos para ubicaciones alternativas sin tener que seleccionar la parada">
+          <input type="checkbox" id="layerAllAlternatives" /> Puntos alternativos
+        </label>
+      </div>
     </div>
 
-    <!-- Selector de pisos del SVG -->
+    <!-- Selector de pisos -->
     <div id="floor-controls" class="map-overlay-box"></div>
+
+    <!-- Inspector táctico de la parada seleccionada -->
+    <div id="stop-inspector" class="map-overlay-box">
+      <div class="insp-head">
+        <span id="insp-title" class="insp-title">Parada #1</span>
+        <button id="insp-close-btn" class="insp-close">✕</button>
+      </div>
+      <div id="insp-content"></div>
+    </div>
+
+    <!-- Banner modo elección de ubicación -->
+    <div id="choice-banner">
+      <div id="choice-banner-text"></div>
+      <div class="controls">
+        <button id="choice-visit-all-btn" class="secondary">Visitar todos</button>
+        <button id="choice-cancel-btn">Listo</button>
+      </div>
+    </div>
   </div>
 
   <!-- Modal configuración carpeta capturas -->
@@ -624,7 +887,7 @@
     <div class="modal-card">
       <h2>⚙ Configuración de Live Tracking</h2>
       <p>
-        Ruta de Windows donde Escape from Tarkov guarda tus capturas de pantalla. Cada vez que presiones tu tecla de captura dentro del raid, el servidor leerá tu posición del nombre del archivo.
+        Ruta de Windows donde Escape from Tarkov guarda tus capturas de pantalla. Al tomar una captura en el raid, el servidor leerá tu posición automáticamente.
       </p>
       <input type="text" id="folder-input" placeholder="C:\Users\TuUsuario\Documents\Escape from Tarkov\Screenshots" />
       <div id="folder-status" style="font-size:0.76rem;color:#9aa0a6;"></div>
@@ -640,8 +903,7 @@
   <script>
     const API_BASE = "https://json.tarkov.dev";
     const MAPS_META_URL = "https://raw.githubusercontent.com/the-hideout/tarkov-dev/main/src/data/maps.json";
-    const CLUSTER_RADIUS_METERS = 25; // Objetivos a menos de 25m se agrupan en un solo marcador
-    const SAME_OBJ_DEDUP_METERS = 8;  // Zonas del mismo objetivo a menos de 8m se consideran el mismo punto
+    const SAME_OBJ_DEDUP_METERS = 18; // Subzonas del mismo objetivo en el mismo edificio se fusionan
 
     // --- 1. Inicializar Leaflet ---
     const map = L.map("map", {
@@ -674,18 +936,26 @@
     let checkedPrepItems = new Set(JSON.parse(localStorage.getItem("eft_checked_prep") || "[]"));
     let doneObjectiveKeys = new Set(JSON.parse(localStorage.getItem("eft_done_objectives") || "[]"));
 
-    // Estado de ubicaciones elegibles por objetivo
-    let chosenOptionByObj = {};   // objKey -> optionIndex elegido por el usuario
-    let visitAllObjKeys = new Set(); // objKeys donde el usuario eligió visitar todas las ubicaciones
-    let runtimeChoiceGroups = []; // Lookup seguro por índice para los botones dentro de los popups
-    let runtimeObjectiveKeys = []; // Lookup seguro para checkboxes de objetivos
+    // Estado de ruta e inspector
+    let clusterRadiusMeters = Number(localStorage.getItem("eft_cluster_radius") || 40);
+    document.getElementById("clusterRadiusRange").value = clusterRadiusMeters;
+    document.getElementById("clusterRadiusVal").textContent = `${clusterRadiusMeters} m`;
+
+    let chosenOptionByObj = {};      // objKey -> spotIndex
+    let visitAllObjKeys = new Set(); // objKeys en modo "visitar todos"
+    let focusedChoiceObjKey = null;  // Si está activo, el mapa se enfoca solo en elegir ubicación para este objetivo
+    let activeStopObjKey = null;     // Para mantener abierto el inspector en la parada actual
+
+    let runtimeOrderedStops = [];
+    let runtimeChoiceMap = new Map(); // objKey -> { obj, chosenIdx, activeLatLng }
+    let runtimeExtracts = [];
 
     let clickMode = null;
     let spawnPoint = null;
     let extractPoint = null;
     let selectedExtractName = null;
 
-    // Estado de Live Tracking
+    // Live Tracking
     let liveInterval = null;
     let lastShotMtime = 0;
     let livePlayerData = null;
@@ -698,7 +968,7 @@
       t.textContent = msg;
       t.style.display = "block";
       clearTimeout(t._timer);
-      t._timer = setTimeout(() => { t.style.display = "none"; }, 2500);
+      t._timer = setTimeout(() => { t.style.display = "none"; }, 2400);
     }
 
     function escapeHtml(str) {
@@ -714,9 +984,20 @@
       localStorage.setItem("eft_completed_tasks", JSON.stringify([...completedTaskIds]));
       localStorage.setItem("eft_checked_prep", JSON.stringify([...checkedPrepItems]));
       localStorage.setItem("eft_done_objectives", JSON.stringify([...doneObjectiveKeys]));
+      localStorage.setItem("eft_cluster_radius", String(clusterRadiusMeters));
     }
 
-    // --- 2. Conversión de coordenadas 3D (x, z) a [lat, lng] ---
+    // --- Navegación de pestañas ---
+    function switchTab(tabName) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === tabName));
+      document.querySelectorAll(".tab-pane").forEach(p => p.classList.toggle("active", p.id === `tab-${tabName}`));
+    }
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+    document.getElementById("goRouteBtn").addEventListener("click", () => switchTab("route"));
+
+    // --- 2. Coordenadas ---
     function gamePosToLatLng(pos, rotationDeg = 0) {
       const rad = (rotationDeg * Math.PI) / 180;
       const cos = Math.cos(rad);
@@ -730,7 +1011,7 @@
       return Math.hypot(a[0] - b[0], a[1] - b[1]);
     }
 
-    // --- 3. Cargar calibración oficial de mapas ---
+    // --- 3. Calibración de mapas ---
     async function loadMapsCalibration() {
       try {
         const res = await fetch(MAPS_META_URL);
@@ -761,7 +1042,7 @@
       }
     }
 
-    // --- 4. Descargar JSON estático y aplicar traducciones ---
+    // --- 4. API JSON + traducciones ---
     async function fetchLocalizedJson(path, lang) {
       const [baseRes, langRes, fallbackRes] = await Promise.all([
         fetch(`${API_BASE}/${path}`),
@@ -799,24 +1080,18 @@
         const raw = itemsJson.data?.items || itemsJson.data || {};
         itemsById = {};
         const list = Array.isArray(raw) ? raw : Object.values(raw);
-        list.forEach(it => {
-          if (it && it.id) itemsById[it.id] = it;
-        });
+        list.forEach(it => { if (it && it.id) itemsById[it.id] = it; });
         renderChecklist();
       } catch (err) {
         console.warn("No se pudo cargar catálogo de ítems:", err);
       }
     }
 
-    // --- 5. Helpers de mapas y extracción estructurada por OBJETIVO ---
+    // --- 5. Helpers de mapas y objetivos ---
     function matchesMapRef(ref, mapObj) {
       if (!ref || !mapObj) return false;
-      if (typeof ref === "string") {
-        return ref === mapObj.id || ref === mapObj.normalizedName || ref === mapObj.nameId;
-      }
-      if (typeof ref === "object") {
-        return ref.id === mapObj.id || ref.normalizedName === mapObj.normalizedName || ref.nameId === mapObj.nameId;
-      }
+      if (typeof ref === "string") return ref === mapObj.id || ref === mapObj.normalizedName || ref === mapObj.nameId;
+      if (typeof ref === "object") return ref.id === mapObj.id || ref.normalizedName === mapObj.normalizedName || ref.nameId === mapObj.nameId;
       return false;
     }
 
@@ -833,9 +1108,7 @@
 
     function getZonePosition(z) {
       if (!z) return null;
-      if (z.position && typeof z.position.x === "number" && typeof z.position.z === "number") {
-        return z.position;
-      }
+      if (z.position && typeof z.position.x === "number" && typeof z.position.z === "number") return z.position;
       if (Array.isArray(z.outline) && z.outline.length > 0) {
         let sx = 0, sy = 0, sz = 0;
         z.outline.forEach(pt => { sx += pt.x || 0; sy += pt.y || 0; sz += pt.z || 0; });
@@ -844,11 +1117,6 @@
       return null;
     }
 
-    /**
-     * Extrae objetivos estructurados de una misión en el mapa actual.
-     * Cada objetivo conserva sus zonas deduplicadas (< 8m se fusionan).
-     * Si un objetivo tiene 2+ ubicaciones separadas, se marca como elegible (choice).
-     */
     function getTaskObjectivesForMap(task, mapObj, rotationDeg = 0) {
       const result = [];
       (task.objectives || []).forEach((obj, objIdx) => {
@@ -873,7 +1141,7 @@
 
         if (rawZones.length === 0) return;
 
-        // Fusionar zonas que pertenecen al mismo objetivo y están a menos de 8 metros entre sí
+        // Fusionar subzonas del mismo objetivo que están dentro del mismo edificio/sala (< 18m)
         const uniqueSpots = [];
         rawZones.forEach(rz => {
           const existing = uniqueSpots.find(s => dist(s.latLng, rz.latLng) < SAME_OBJ_DEDUP_METERS);
@@ -893,7 +1161,6 @@
           objKey: `${task.id}::${obj.id || objIdx}`,
           task,
           description: obj.description || task.name,
-          type: String(obj.type || ""),
           spots: uniqueSpots,
           isMultiOption: uniqueSpots.length > 1
         });
@@ -912,7 +1179,7 @@
       return false;
     }
 
-    // --- 6. Cargar Mapas y Misiones ---
+    // --- 6. Cargar datos iniciales ---
     async function loadApiData() {
       const mode = document.getElementById("gameMode").value;
       const lang = document.getElementById("language").value;
@@ -981,7 +1248,7 @@
       }
     }
 
-    // --- 7. Dibujar Mapa SVG + Selector de Pisos ---
+    // --- 7. Mapa SVG + Selector de Pisos ---
     async function renderMapOverlay() {
       if (currentMapLayer) {
         map.removeLayer(currentMapLayer);
@@ -1102,7 +1369,7 @@
       }
     }
 
-    // --- 8. Bosses con nombres reales + Extracciones oficiales ---
+    // --- 8. Bosses y Extracciones ---
     const BOSS_NAME_MAP = {
       "bossbully": "Reshala",
       "bosskilla": "Killa",
@@ -1128,14 +1395,7 @@
       "gifter": "Santa"
     };
 
-    const IGNORED_BOSS_IDS = new Set([
-      "marksman",
-      "sniper",
-      "assault",
-      "cursedassault",
-      "bossboarsniper",
-      "sniper scav"
-    ]);
+    const IGNORED_BOSS_IDS = new Set(["marksman", "sniper", "assault", "cursedassault", "bossboarsniper", "sniper scav"]);
 
     function resolveBossName(b) {
       const candidates = [
@@ -1154,10 +1414,8 @@
         if (IGNORED_BOSS_IDS.has(key)) return null;
         if (BOSS_NAME_MAP[key]) return BOSS_NAME_MAP[key];
       }
-
       const fallback = candidates[0];
-      if (!fallback) return "Boss";
-      return String(fallback).replace(/^boss/i, "").trim() || "Boss";
+      return fallback ? (String(fallback).replace(/^boss/i, "").trim() || "Boss") : "Boss";
     }
 
     function renderBossBar() {
@@ -1174,9 +1432,7 @@
         const name = resolveBossName(b);
         if (!name) return;
         const pct = Math.round(b.spawnChance <= 1 ? b.spawnChance * 100 : b.spawnChance);
-        if (!grouped.has(name) || pct > grouped.get(name)) {
-          grouped.set(name, pct);
-        }
+        if (!grouped.has(name) || pct > grouped.get(name)) grouped.set(name, pct);
       });
 
       if (grouped.size === 0) {
@@ -1188,14 +1444,17 @@
         .sort((a, b) => b[1] - a[1])
         .map(([name, pct]) => `<b>${escapeHtml(name)}</b> (${pct}%)`);
 
-      bar.innerHTML = `☠️ Bosses en el mapa: ${items.join(" · ")}`;
+      bar.innerHTML = `☠️ Bosses en ${escapeHtml(mapObj.name)}: ${items.join(" · ")}`;
       bar.style.display = "block";
     }
 
-    window.selectOfficialExtract = function(lat, lng, name) {
-      extractPoint = [lat, lng];
-      selectedExtractName = name;
-      showToast(`Extracción fijada: ${name}`);
+    window.selectOfficialExtractByIndex = function(idx) {
+      const ext = runtimeExtracts[idx];
+      if (!ext) return;
+      extractPoint = ext.latLng;
+      selectedExtractName = ext.name;
+      map.closePopup();
+      showToast(`Extracción fijada: ${ext.name}`);
       renderMapExtras();
       drawMarkersAndRoute();
     };
@@ -1203,6 +1462,7 @@
     function renderMapExtras() {
       extractsLayer.clearLayers();
       bossesLayer.clearLayers();
+      runtimeExtracts = [];
 
       const mapObj = getSelectedMapObj();
       const cfg = getMapConfig(mapObj);
@@ -1226,7 +1486,8 @@
         const cls = faction === "pmc" ? "pmc" : faction === "scav" ? "scav" : "shared";
         const isDest = selectedExtractName === ext.name;
         const safeName = escapeHtml(ext.name || "Extracción");
-        const safeNameJs = (ext.name || "Extracción").replace(/'/g, "\\'");
+        const extIdx = runtimeExtracts.length;
+        runtimeExtracts.push({ latLng, name: ext.name || "Extracción" });
 
         const icon = L.divIcon({
           className: "",
@@ -1234,12 +1495,12 @@
           iconSize: [0, 0]
         });
 
-        L.marker(latLng, { icon })
+        L.marker(latLng, { icon, zIndexOffset: 50 })
           .addTo(extractsLayer)
           .bindPopup(`
             <b>${safeName}</b><br>
-            <small>Facción: ${faction.toUpperCase()}</small>
-            <button class="popup-btn" onclick="selectOfficialExtract(${latLng[0]}, ${latLng[1]}, '${safeNameJs}')">
+            <small style="color:#9aa0a6;">Facción: ${faction.toUpperCase()}</small>
+            <button class="popup-btn" onclick="selectOfficialExtractByIndex(${extIdx})">
               🏁 Usar como destino de ruta
             </button>
           `);
@@ -1255,12 +1516,13 @@
           const pos = getZonePosition(sp);
           if (!pos) return;
           const latLng = gamePosToLatLng(pos, cfg.coordinateRotation);
-          if (seenBossSpots.some(c => dist(c, latLng) < 18)) return;
+          if (seenBossSpots.some(c => dist(c, latLng) < 22)) return;
           seenBossSpots.push(latLng);
 
           const label = isBoss ? "☠️ BOSS" : "🎯 SNIPER";
           L.marker(latLng, {
-            icon: L.divIcon({ className: "", html: `<div class="boss-pin">${label}</div>`, iconSize: [0, 0] })
+            icon: L.divIcon({ className: "", html: `<div class="boss-pin">${label}</div>`, iconSize: [0, 0] }),
+            zIndexOffset: 60
           }).addTo(bossesLayer).bindTooltip(sp.zoneName ? `${label} (${sp.zoneName})` : label);
         });
 
@@ -1272,14 +1534,14 @@
               weight: 1.5,
               dashArray: "4, 4",
               fillColor: "#ef4444",
-              fillOpacity: 0.16
+              fillOpacity: 0.14
             }).addTo(bossesLayer).bindTooltip(`⚠️ ${hz.name || hz.hazardType || "Peligro"}`);
           }
         });
       }
     }
 
-    // --- 9. Checklist Pre-Raid automática ---
+    // --- 9. Checklist Pre-Raid ---
     function resolveItemInfo(ref) {
       if (!ref) return null;
       if (typeof ref === "string") {
@@ -1305,14 +1567,16 @@
     }
 
     function renderChecklist() {
-      const box = document.getElementById("checklist-box");
       const listEl = document.getElementById("checklist-items");
       const countEl = document.getElementById("checklist-count");
+      const badgePrep = document.getElementById("badge-prep");
       const mapObj = getSelectedMapObj();
       listEl.innerHTML = "";
 
       if (!mapObj) {
-        box.style.display = "none";
+        countEl.textContent = "0 ítems";
+        badgePrep.textContent = "0";
+        listEl.innerHTML = `<div class="empty-hint">Selecciona un mapa y marca tus misiones para ver qué llaves e ítems llevar.</div>`;
         return;
       }
 
@@ -1342,26 +1606,23 @@
         (task.objectives || []).forEach(obj => {
           const objInMap = (!obj.maps || obj.maps.length === 0 || obj.maps.some(m => matchesMapRef(m, mapObj)));
           if (!objInMap) return;
-
           if (obj.markerItem) addEntry(obj.markerItem, "item", task.name, obj.count || 1);
 
           const type = String(obj.type || "").toLowerCase();
           if (type === "plantitem" || type === "useitem" || type === "mark") {
             if (obj.item) addEntry(obj.item, "item", task.name, obj.count || 1);
-            if (Array.isArray(obj.items)) {
-              obj.items.forEach(it => addEntry(it, "item", task.name, obj.count || 1));
-            }
+            if (Array.isArray(obj.items)) obj.items.forEach(it => addEntry(it, "item", task.name, obj.count || 1));
           }
         });
       });
 
+      countEl.textContent = `${entries.size} ítem(s)`;
+      badgePrep.textContent = String(entries.size);
+
       if (entries.size === 0) {
-        box.style.display = "none";
+        listEl.innerHTML = `<div class="empty-hint">Las misiones seleccionadas no requieren llaves ni marcadores especiales.</div>`;
         return;
       }
-
-      countEl.textContent = `${entries.size} ítem(s)`;
-      box.style.display = "block";
 
       const sorted = [...entries.values()].sort((a, b) => (a.kind === b.kind ? a.name.localeCompare(b.name) : a.kind === "key" ? -1 : 1));
 
@@ -1369,7 +1630,6 @@
         const keyId = `${entry.kind}:${entry.id}`;
         const row = document.createElement("label");
         row.className = `checklist-item ${checkedPrepItems.has(keyId) ? "checked" : ""}`;
-        row.title = `${entry.fullName}\nPara: ${[...entry.quests].join(", ")}`;
 
         const cb = document.createElement("input");
         cb.type = "checkbox";
@@ -1380,7 +1640,6 @@
           saveState();
           row.classList.toggle("checked", cb.checked);
         });
-
         row.appendChild(cb);
 
         if (entry.icon) {
@@ -1395,10 +1654,14 @@
         badge.textContent = entry.kind === "key" ? "LLAVE" : `x${entry.count}`;
         row.appendChild(badge);
 
-        const text = document.createElement("span");
-        text.style.flex = "1";
-        text.textContent = entry.name;
-        row.appendChild(text);
+        const infoDiv = document.createElement("div");
+        infoDiv.style.flex = "1";
+        infoDiv.style.minWidth = "0";
+        infoDiv.innerHTML = `
+          <div class="prep-name" style="font-weight:600;">${escapeHtml(entry.name)}</div>
+          <div style="font-size:0.68rem;color:#8b929c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml([...entry.quests].join(", "))}</div>
+        `;
+        row.appendChild(infoDiv);
 
         listEl.appendChild(row);
       });
@@ -1408,6 +1671,10 @@
     function renderQuestList() {
       const list = document.getElementById("quest-list");
       const status = document.getElementById("status");
+      const badgeQuests = document.getElementById("badge-quests");
+      const goRouteBar = document.getElementById("go-route-bar");
+      const goRouteBtn = document.getElementById("goRouteBtn");
+
       const query = document.getElementById("searchInput").value.trim().toLowerCase();
       const onlyZones = document.getElementById("onlyZonesToggle").checked;
       const onlyKappa = document.getElementById("onlyKappaToggle").checked;
@@ -1419,14 +1686,21 @@
 
       if (!mapObj) {
         status.textContent = `Cargadas ${allTasks.length} misiones y ${allMaps.length} mapas. Selecciona un mapa arriba.`;
+        badgeQuests.textContent = "0";
+        goRouteBar.style.display = "none";
         return;
       }
 
       const cfg = getMapConfig(mapObj) || { coordinateRotation: 0 };
       const mapTasks = allTasks.filter(t => taskBelongsToMap(t, mapObj));
+      const selectedInMap = mapTasks.filter(t => selectedTaskIds.has(t.id)).length;
       const doneInMap = mapTasks.filter(t => completedTaskIds.has(t.id)).length;
       const kappaTotal = mapTasks.filter(t => t.kappaRequired).length;
       const kappaDone = mapTasks.filter(t => t.kappaRequired && completedTaskIds.has(t.id)).length;
+
+      badgeQuests.textContent = String(selectedInMap);
+      goRouteBar.style.display = selectedInMap > 0 ? "block" : "none";
+      goRouteBtn.textContent = `Ver ruta de ${selectedInMap} misión(es) →`;
 
       const filtered = mapTasks
         .filter(t => {
@@ -1440,24 +1714,25 @@
         })
         .sort((a, b) => (a.name || "").localeCompare(b.name || ""));
 
-      status.textContent = `${mapObj.name}: ${filtered.length} visibles · Hechas: ${doneInMap}/${mapTasks.length} · Kappa: ${kappaDone}/${kappaTotal}`;
+      status.textContent = `${filtered.length} visibles · Hechas: ${doneInMap}/${mapTasks.length} · Kappa: ${kappaDone}/${kappaTotal}`;
 
       filtered.forEach(task => {
         const objs = getTaskObjectivesForMap(task, mapObj, cfg.coordinateRotation);
         const hasChoice = objs.some(o => o.isMultiOption);
         const isDone = completedTaskIds.has(task.id);
+        const isSel = selectedTaskIds.has(task.id);
 
         const item = document.createElement("div");
-        item.className = `quest-item ${isDone ? "done" : ""}`;
+        item.className = `quest-item ${isDone ? "done" : ""} ${isSel ? "selected" : ""}`;
 
         const checkbox = document.createElement("input");
         checkbox.type = "checkbox";
-        checkbox.checked = selectedTaskIds.has(task.id);
+        checkbox.checked = isSel;
         checkbox.addEventListener("change", () => {
           if (checkbox.checked) selectedTaskIds.add(task.id);
           else selectedTaskIds.delete(task.id);
           saveState();
-          if (onlySelected) renderQuestList();
+          renderQuestList();
           renderChecklist();
           drawMarkersAndRoute();
         });
@@ -1483,7 +1758,7 @@
           <span class="${objs.length > 0 ? "badge-ok" : "badge-nozone"}">
             ${objs.length > 0 ? `● ${objs.length} objetivo(s)` : "○ Sin zona"}
           </span>
-          ${hasChoice ? `<span class="pill-choice">🔀 Varios lugares</span>` : ""}
+          ${hasChoice ? `<span class="pill-choice">🔀 Elegible</span>` : ""}
           ${task.wikiLink ? `<a href="${task.wikiLink}" target="_blank">Wiki</a>` : ""}
         `;
 
@@ -1514,18 +1789,14 @@
       });
     }
 
-    // --- 11. Agrupación por lugar (Clustering) + Opciones Elegibles + 2-Opt ---
+    // --- 11. Agrupación + 2-Opt + Inspector limpio + Modo Elección ---
     function pickBestDefaultSpotIndex(spots, anchors) {
       if (!anchors || anchors.length === 0) return 0;
       let bestIdx = 0;
       let bestScore = Infinity;
       spots.forEach((spot, idx) => {
-        // Puntaje = suma de distancias al punto más cercano y al promedio de anclas
         const total = anchors.reduce((acc, a) => acc + dist(spot.latLng, a), 0);
-        if (total < bestScore) {
-          bestScore = total;
-          bestIdx = idx;
-        }
+        if (total < bestScore) { bestScore = total; bestIdx = idx; }
       });
       return bestIdx;
     }
@@ -1535,7 +1806,6 @@
       items.forEach(item => {
         let bestCluster = null;
         let bestDist = Infinity;
-
         for (const c of clusters) {
           const d = dist(c.latLng, item.latLng);
           if (d <= radiusMeters && d < bestDist) {
@@ -1543,19 +1813,14 @@
             bestCluster = c;
           }
         }
-
         if (bestCluster) {
           bestCluster.items.push(item);
-          // Recalcular centroide del lugar agrupado
           const n = bestCluster.items.length;
           let sumLat = 0, sumLng = 0;
           bestCluster.items.forEach(it => { sumLat += it.latLng[0]; sumLng += it.latLng[1]; });
           bestCluster.latLng = [sumLat / n, sumLng / n];
         } else {
-          clusters.push({
-            latLng: [...item.latLng],
-            items: [item]
-          });
+          clusters.push({ latLng: [...item.latLng], items: [item] });
         }
       });
       return clusters;
@@ -1567,7 +1832,6 @@
       const unvisited = [...stops];
       const route = [];
       let curr = startPos || unvisited[0].latLng;
-
       if (!startPos) {
         route.push(unvisited.shift());
         curr = route[0].latLng;
@@ -1618,41 +1882,147 @@
           }
         }
       }
-
       return route;
     }
 
-    // Acciones desde popups
-    window.chooseAlternativeSpot = function(groupIdx, optIdx) {
-      const grp = runtimeChoiceGroups[groupIdx];
-      if (!grp) return;
-      visitAllObjKeys.delete(grp.objKey);
-      chosenOptionByObj[grp.objKey] = optIdx;
-      showToast(`Ubicación elegida (opción ${optIdx + 1}/${grp.spots.length}) — ruta recalculada`);
-      drawMarkersAndRoute();
-    };
+    function openStopInspector(stop) {
+      const box = document.getElementById("stop-inspector");
+      const titleEl = document.getElementById("insp-title");
+      const contentEl = document.getElementById("insp-content");
 
-    window.toggleVisitAllSpots = function(groupIdx) {
-      const grp = runtimeChoiceGroups[groupIdx];
-      if (!grp) return;
-      if (visitAllObjKeys.has(grp.objKey)) {
-        visitAllObjKeys.delete(grp.objKey);
-        showToast("Modo elegible: la ruta solo incluye 1 ubicación");
-      } else {
-        visitAllObjKeys.add(grp.objKey);
-        showToast("Todas las ubicaciones de este objetivo fueron añadidas a la ruta");
+      if (!stop) {
+        box.style.display = "none";
+        activeStopObjKey = null;
+        return;
       }
-      drawMarkersAndRoute();
-    };
 
-    window.toggleObjectiveChecked = function(idx) {
-      const key = runtimeObjectiveKeys[idx];
-      if (!key) return;
-      if (doneObjectiveKeys.has(key)) doneObjectiveKeys.delete(key);
-      else doneObjectiveKeys.add(key);
-      saveState();
+      activeStopObjKey = stop.items[0]?.objKey || null;
+      const total = stop.items.length;
+      titleEl.textContent = `Parada #${stop.stopNumber} · ${total === 1 ? "1 objetivo" : `${total} cosas por hacer aquí`}`;
+      contentEl.innerHTML = "";
+
+      // Agrupar objetivos del lugar por Misión
+      const byQuest = new Map();
+      stop.items.forEach(it => {
+        if (!byQuest.has(it.task.id)) byQuest.set(it.task.id, { task: it.task, objs: [] });
+        byQuest.get(it.task.id).objs.push(it);
+      });
+
+      byQuest.forEach(({ task, objs }) => {
+        const card = document.createElement("div");
+        card.className = "insp-quest-card";
+
+        const head = document.createElement("div");
+        head.className = "insp-quest-title";
+        head.innerHTML = `
+          <span>${escapeHtml(task.name)}</span>
+          ${task.wikiLink ? `<a href="${task.wikiLink}" target="_blank">Wiki ↗</a>` : ""}
+        `;
+        card.appendChild(head);
+
+        objs.forEach(o => {
+          const checked = doneObjectiveKeys.has(o.objKey);
+          const row = document.createElement("label");
+          row.className = `insp-obj-item ${checked ? "done-row" : ""}`;
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = checked;
+          cb.addEventListener("change", () => {
+            if (cb.checked) doneObjectiveKeys.add(o.objKey);
+            else doneObjectiveKeys.delete(o.objKey);
+            saveState();
+            drawMarkersAndRoute();
+          });
+
+          const text = document.createElement("span");
+          text.innerHTML = `${escapeHtml(o.description)}<span class="insp-elev">Altura (Y): ${o.elevation.toFixed(1)} m</span>`;
+          row.appendChild(cb);
+          row.appendChild(text);
+          card.appendChild(row);
+
+          if (o.isChoice) {
+            const cBox = document.createElement("div");
+            cBox.className = "insp-choice-box";
+            const baseKey = o.baseObjKey || o.objKey;
+
+            if (o.visitAllMode) {
+              cBox.innerHTML = `<span>🔀 Mostrando todos los lugares (${o.totalOptions}) de este objetivo.</span>`;
+              const btn = document.createElement("button");
+              btn.className = "secondary";
+              btn.textContent = "Volver a elegir solo 1 ubicación";
+              btn.addEventListener("click", () => {
+                visitAllObjKeys.delete(baseKey);
+                focusedChoiceObjKey = null;
+                showToast("Modo elegible restaurado");
+                drawMarkersAndRoute();
+              });
+              cBox.appendChild(btn);
+            } else {
+              const letter = String.fromCharCode(65 + (o.chosenIdx || 0));
+              cBox.innerHTML = `<span>🔀 Este objetivo tiene <b>${o.totalOptions} lugares posibles</b> (actual: Opción ${letter}).</span>`;
+              const actions = document.createElement("div");
+              actions.className = "insp-choice-actions";
+
+              const pickBtn = document.createElement("button");
+              pickBtn.textContent = `Elegir lugar (${o.totalOptions})`;
+              pickBtn.addEventListener("click", () => enterChoiceMode(baseKey));
+
+              const allBtn = document.createElement("button");
+              allBtn.className = "secondary";
+              allBtn.textContent = "Ir a todos";
+              allBtn.addEventListener("click", () => {
+                visitAllObjKeys.add(baseKey);
+                focusedChoiceObjKey = null;
+                showToast(`Se incluyeron las ${o.totalOptions} ubicaciones`);
+                drawMarkersAndRoute();
+              });
+
+              actions.appendChild(pickBtn);
+              actions.appendChild(allBtn);
+              cBox.appendChild(actions);
+            }
+            card.appendChild(cBox);
+          }
+        });
+
+        contentEl.appendChild(card);
+      });
+
+      box.style.display = "flex";
+    }
+
+    function enterChoiceMode(objKey) {
+      focusedChoiceObjKey = objKey;
+      document.getElementById("stop-inspector").style.display = "none";
       drawMarkersAndRoute();
-    };
+
+      const info = runtimeChoiceMap.get(objKey);
+      if (info && info.obj.spots.length > 1) {
+        const bounds = L.latLngBounds(info.obj.spots.map(s => s.latLng));
+        map.fitBounds(bounds.pad(0.35), { maxZoom: 1.5 });
+      }
+    }
+
+    function exitChoiceMode() {
+      focusedChoiceObjKey = null;
+      drawMarkersAndRoute();
+    }
+
+    document.getElementById("insp-close-btn").addEventListener("click", () => {
+      activeStopObjKey = null;
+      document.getElementById("stop-inspector").style.display = "none";
+      drawMarkersAndRoute();
+    });
+
+    document.getElementById("choice-cancel-btn").addEventListener("click", exitChoiceMode);
+    document.getElementById("choice-visit-all-btn").addEventListener("click", () => {
+      if (!focusedChoiceObjKey) return;
+      visitAllObjKeys.add(focusedChoiceObjKey);
+      focusedChoiceObjKey = null;
+      showToast("Todas las ubicaciones de este objetivo fueron añadidas");
+      drawMarkersAndRoute();
+    });
 
     function drawMarkersAndRoute() {
       zonesLayer.clearLayers();
@@ -1660,23 +2030,31 @@
       routeLayer.clearLayers();
       markersLayer.clearLayers();
 
-      runtimeChoiceGroups = [];
-      runtimeObjectiveKeys = [];
+      runtimeOrderedStops = [];
+      runtimeChoiceMap.clear();
 
-      const summaryBox = document.getElementById("route-summary");
       const stepsEl = document.getElementById("route-steps");
       const distEl = document.getElementById("route-dist");
+      const stopsCountEl = document.getElementById("route-stops-count");
+      const badgeRoute = document.getElementById("badge-route");
+      const choiceBanner = document.getElementById("choice-banner");
       stepsEl.innerHTML = "";
 
       const mapObj = getSelectedMapObj();
       if (!mapObj) {
-        summaryBox.style.display = "none";
+        distEl.textContent = "0 m";
+        stopsCountEl.textContent = "0 paradas";
+        badgeRoute.textContent = "0";
+        choiceBanner.style.display = "none";
+        openStopInspector(null);
+        stepsEl.innerHTML = `<div class="empty-hint">Selecciona un mapa y marca tus misiones para trazar la ruta.</div>`;
         return;
       }
 
       const cfg = getMapConfig(mapObj) || { coordinateRotation: 0 };
       const showZones = document.getElementById("layerZones").checked;
-      const showAlternatives = document.getElementById("layerAlternatives").checked;
+      const showAllAltDots = document.getElementById("layerAllAlternatives").checked;
+      const skipDone = document.getElementById("skipDoneToggle").checked;
 
       const useLiveAsStart = document.getElementById("live-toggle").checked &&
                              document.getElementById("live-route-toggle").checked &&
@@ -1686,29 +2064,39 @@
 
       if (spawnPoint && !useLiveAsStart) {
         L.marker(spawnPoint, {
-          icon: L.divIcon({ className: "", html: `<div class="spawn-badge">SPAWN</div>`, iconSize: [0, 0] })
+          icon: L.divIcon({ className: "", html: `<div class="spawn-badge">SPAWN</div>`, iconSize: [0, 0] }),
+          zIndexOffset: 250
         }).addTo(markersLayer);
       }
       if (extractPoint && !selectedExtractName) {
         L.marker(extractPoint, {
-          icon: L.divIcon({ className: "", html: `<div class="extract-badge">EXTRACCIÓN</div>`, iconSize: [0, 0] })
+          icon: L.divIcon({ className: "", html: `<div class="extract-badge">EXTRACCIÓN</div>`, iconSize: [0, 0] }),
+          zIndexOffset: 250
         }).addTo(markersLayer);
       }
 
-      // 1. Recolectar todos los objetivos de misiones marcadas
+      // 1. Recolectar objetivos de las misiones seleccionadas
       const allObjectives = [];
       allTasks.forEach(task => {
         if (!selectedTaskIds.has(task.id)) return;
-        const objs = getTaskObjectivesForMap(task, mapObj, cfg.coordinateRotation);
-        allObjectives.push(...objs);
+        allObjectives.push(...getTaskObjectivesForMap(task, mapObj, cfg.coordinateRotation));
       });
 
       if (allObjectives.length === 0) {
-        summaryBox.style.display = "none";
+        distEl.textContent = "0 m";
+        stopsCountEl.textContent = "0 paradas";
+        badgeRoute.textContent = "0";
+        choiceBanner.style.display = "none";
+        openStopInspector(null);
+        stepsEl.innerHTML = `<div class="empty-hint">Marca misiones con zona 3D en la pestaña <b>Misiones</b> para armar tu ruta.</div>`;
         return;
       }
 
-      // Anclas para elegir inteligentemente la mejor opción en objetivos con múltiples lugares
+      // Si el objetivo enfocado ya no está seleccionado, salir de modo elección
+      if (focusedChoiceObjKey && !allObjectives.some(o => o.objKey === focusedChoiceObjKey)) {
+        focusedChoiceObjKey = null;
+      }
+
       const anchors = [];
       if (effectiveStart) anchors.push(effectiveStart);
       if (extractPoint) anchors.push(extractPoint);
@@ -1716,9 +2104,8 @@
         if (!o.isMultiOption && o.spots[0]) anchors.push(o.spots[0].latLng);
       });
 
-      // 2. Separar puntos activos (para rutear) y ubicaciones alternativas (para elegir)
+      // 2. Resolver ubicaciones activas y mapa de opciones
       const activeItems = [];
-      const pendingChoiceMeta = []; // para dibujar alternativas con el # de parada correcto
 
       allObjectives.forEach(obj => {
         if (!obj.isMultiOption) {
@@ -1733,23 +2120,20 @@
             isChoice: false
           });
         } else {
-          const groupIdx = runtimeChoiceGroups.length;
-          runtimeChoiceGroups.push(obj);
           const visitAll = visitAllObjKeys.has(obj.objKey);
-
           if (visitAll) {
             obj.spots.forEach((spot, sIdx) => {
+              const letter = String.fromCharCode(65 + sIdx);
               activeItems.push({
                 objKey: `${obj.objKey}#${sIdx}`,
                 baseObjKey: obj.objKey,
                 task: obj.task,
-                description: `${obj.description} (Ubicación ${sIdx + 1}/${obj.spots.length})`,
+                description: `${obj.description} (Lugar ${letter})`,
                 elevation: spot.elevation,
                 latLng: spot.latLng,
                 outlines: spot.outlines,
                 isChoice: true,
                 visitAllMode: true,
-                groupIdx,
                 chosenIdx: sIdx,
                 totalOptions: obj.spots.length
               });
@@ -1760,8 +2144,9 @@
               chosenIdx = pickBestDefaultSpotIndex(obj.spots, anchors);
             }
             const chosenSpot = obj.spots[chosenIdx];
-            const activeRef = {
+            activeItems.push({
               objKey: obj.objKey,
+              baseObjKey: obj.objKey,
               task: obj.task,
               description: obj.description,
               elevation: chosenSpot.elevation,
@@ -1769,44 +2154,53 @@
               outlines: chosenSpot.outlines,
               isChoice: true,
               visitAllMode: false,
-              groupIdx,
               chosenIdx,
               totalOptions: obj.spots.length
-            };
-            activeItems.push(activeRef);
-            pendingChoiceMeta.push({ obj, groupIdx, chosenIdx, activeRef });
+            });
+            runtimeChoiceMap.set(obj.objKey, { obj, chosenIdx, activeLatLng: chosenSpot.latLng });
           }
         }
       });
 
-      // 3. Agrupar objetivos cercanos (mismo lugar -> 1 marcador) y optimizar con 2-Opt
-      const clusteredStops = clusterRouteItems(activeItems, CLUSTER_RADIUS_METERS);
-      const orderedStops = optimizeRoute2Opt(clusteredStops, effectiveStart, extractPoint);
+      // 3. Agrupar objetivos en el mismo lugar y optimizar orden con 2-Opt
+      const clustered = clusterRouteItems(activeItems, clusterRadiusMeters);
+      const pendingStops = [];
+      const completedStops = [];
+
+      clustered.forEach(stop => {
+        const allDone = stop.items.every(it => doneObjectiveKeys.has(it.objKey));
+        stop.allDone = allDone;
+        if (skipDone && allDone) completedStops.push(stop);
+        else pendingStops.push(stop);
+      });
+
+      const orderedPending = optimizeRoute2Opt(pendingStops, effectiveStart, extractPoint);
+      const orderedStops = [...orderedPending, ...completedStops];
+      runtimeOrderedStops = orderedStops;
 
       const routeCoords = [];
       if (effectiveStart) routeCoords.push(effectiveStart);
 
-      // Asignar número de parada a cada item activo para vincular sus alternativas
-      orderedStops.forEach((stop, stopIdx) => {
-        stop.stopNumber = stopIdx + 1;
-        stop.items.forEach(it => { it.stopNumber = stopIdx + 1; });
-      });
+      let reopenedStop = null;
 
-      // 4. Dibujar cada parada agrupada + su popup desglosado + resumen lateral
-      orderedStops.forEach((stop) => {
-        routeCoords.push(stop.latLng);
+      orderedStops.forEach((stop, idx) => {
+        stop.stopNumber = idx + 1;
+        if (!stop.allDone || !skipDone) routeCoords.push(stop.latLng);
 
-        // Dibujar polígonos de todos los objetivos en esta parada
-        if (showZones) {
+        const isSelectedStop = activeStopObjKey && stop.items.some(it => it.objKey === activeStopObjKey);
+        if (isSelectedStop) reopenedStop = stop;
+
+        // Polígonos de zona
+        if (showZones && !focusedChoiceObjKey) {
           stop.items.forEach(it => {
             (it.outlines || []).forEach(outline => {
               if (outline.length >= 3) {
                 const poly = outline.map(pt => gamePosToLatLng(pt, cfg.coordinateRotation));
                 L.polygon(poly, {
-                  color: "#f5b942",
-                  weight: 1.5,
-                  fillColor: "#f5b942",
-                  fillOpacity: 0.22
+                  color: stop.allDone ? "#22c55e" : "#f5b942",
+                  weight: 1.4,
+                  fillColor: stop.allDone ? "#22c55e" : "#f5b942",
+                  fillOpacity: 0.18
                 }).addTo(zonesLayer);
               }
             });
@@ -1814,202 +2208,200 @@
         }
 
         const totalObjs = stop.items.length;
-        const doneCount = stop.items.filter(it => doneObjectiveKeys.has(it.objKey)).length;
-        const allDone = doneCount === totalObjs;
-        const hasChoice = stop.items.some(it => it.isChoice);
+        const hasChoice = stop.items.some(it => it.isChoice && !it.visitAllMode);
+        const isDimmed = Boolean(focusedChoiceObjKey);
 
-        const badgeClasses = [
+        const classes = [
           "route-badge",
           totalObjs > 1 ? "multi-stop" : "",
-          allDone ? "all-done" : ""
+          stop.allDone ? "all-done" : "",
+          isSelectedStop ? "selected-stop" : "",
+          isDimmed ? "dimmed" : ""
         ].filter(Boolean).join(" ");
 
-        const badgeHtml = totalObjs > 1
-          ? `<div class="${badgeClasses}">#${stop.stopNumber} <span class="badge-count">×${totalObjs}</span></div>`
-          : `<div class="${badgeClasses}">#${stop.stopNumber}${hasChoice ? " 🔀" : ""}</div>`;
-
-        // Agrupar los objetivos de este lugar por Misión para un popup súper claro
-        const byQuest = new Map();
-        stop.items.forEach(it => {
-          if (!byQuest.has(it.task.id)) byQuest.set(it.task.id, { task: it.task, objs: [] });
-          byQuest.get(it.task.id).objs.push(it);
-        });
-
-        let popupHtml = `
-          <div class="popup-header">
-            Parada #${stop.stopNumber} · ${totalObjs === 1 ? "1 objetivo" : `${totalObjs} cosas por hacer en este lugar`}
-          </div>
-        `;
-
-        byQuest.forEach(({ task, objs }) => {
-          popupHtml += `<div class="popup-quest-block">`;
-          popupHtml += `
-            <div class="popup-quest-name">
-              <span>${escapeHtml(task.name)}</span>
-              ${task.wikiLink ? `<a href="${task.wikiLink}" target="_blank">Wiki ↗</a>` : ""}
-            </div>
-          `;
-
-          objs.forEach(o => {
-            const oIdx = runtimeObjectiveKeys.length;
-            runtimeObjectiveKeys.push(o.objKey);
-            const checked = doneObjectiveKeys.has(o.objKey);
-            popupHtml += `
-              <label class="popup-obj-row ${checked ? "done-row" : ""}">
-                <input type="checkbox" ${checked ? "checked" : ""} onchange="toggleObjectiveChecked(${oIdx})" />
-                <span>
-                  ${escapeHtml(o.description)}
-                  <br><small style="color:#6b7280;">Elevación (Y): ${o.elevation.toFixed(1)} m</small>
-                </span>
-              </label>
-            `;
-
-            if (o.isChoice) {
-              if (o.visitAllMode) {
-                popupHtml += `
-                  <div class="popup-note">
-                    🔀 Mostrando todas las ubicaciones (${o.totalOptions}) de este objetivo.
-                    <button class="popup-btn secondary-popup" onclick="toggleVisitAllSpots(${o.groupIdx})">
-                      Volver a elegir solo 1 ubicación
-                    </button>
-                  </div>
-                `;
-              } else {
-                popupHtml += `
-                  <div class="popup-note">
-                    🔀 <b>Objetivo con ${o.totalOptions} lugares posibles</b> (elegida opción ${o.chosenIdx + 1}/${o.totalOptions}). Haz clic en cualquier pin azul <b>OPCIÓN · #${stop.stopNumber}</b> del mapa si prefieres ir a otro de sus puntos.
-                    <button class="popup-btn secondary-popup" onclick="toggleVisitAllSpots(${o.groupIdx})">
-                      Incluir los ${o.totalOptions} lugares en la ruta
-                    </button>
-                  </div>
-                `;
-              }
-            }
-          });
-
-          popupHtml += `</div>`;
-        });
+        const labelText = stop.allDone ? "✓" : `#${stop.stopNumber}`;
+        const countPart = totalObjs > 1 ? `<span class="badge-count">×${totalObjs}</span>` : "";
+        const choiceDot = hasChoice ? `<span class="choice-dot" title="Tiene ubicaciones alternativas"></span>` : "";
 
         const marker = L.marker(stop.latLng, {
-          icon: L.divIcon({ className: "", html: badgeHtml, iconSize: [0, 0] }),
-          zIndexOffset: totalObjs > 1 ? 500 : 300
-        })
-          .addTo(markersLayer)
-          .bindPopup(popupHtml);
+          icon: L.divIcon({
+            className: "",
+            html: `<div class="${classes}">${labelText}${countPart}${choiceDot}</div>`,
+            iconSize: [0, 0]
+          }),
+          zIndexOffset: isSelectedStop ? 700 : (totalObjs > 1 ? 500 : 400)
+        }).addTo(markersLayer);
 
-        // Construir tarjeta de parada en la barra lateral
-        const card = document.createElement("div");
-        card.className = "route-stop-card";
+        // Tooltip breve al pasar el mouse
+        const uniqueQuests = [...new Set(stop.items.map(it => it.task.name))];
+        const tooltipText = totalObjs === 1
+          ? `#${stop.stopNumber} ${uniqueQuests[0]}`
+          : `#${stop.stopNumber} · ${totalObjs} objetivos aquí (${uniqueQuests.slice(0, 2).join(", ")}${uniqueQuests.length > 2 ? "..." : ""})`;
+        marker.bindTooltip(tooltipText, { direction: "top", offset: [0, -14] });
 
-        const uniqueQuestNames = [...byQuest.values()].map(q => q.task.name);
-        const headTitle = totalObjs === 1
-          ? `#${stop.stopNumber} ${uniqueQuestNames[0]}`
-          : `#${stop.stopNumber} ${totalObjs} tareas en este lugar`;
-
-        const pills = [
-          totalObjs > 1 ? `<span class="pill-multi">×${totalObjs}</span>` : "",
-          hasChoice ? `<span class="pill-choice">🔀 Elegible</span>` : ""
-        ].filter(Boolean).join(" ");
-
-        let subLinesHtml = "";
-        stop.items.forEach(it => {
-          const isDone = doneObjectiveKeys.has(it.objKey);
-          const prefix = uniqueQuestNames.length > 1 ? `<b>${escapeHtml(it.task.name)}:</b> ` : "";
-          subLinesHtml += `<div class="route-obj-line ${isDone ? "obj-done" : ""}">• ${prefix}${escapeHtml(it.description)}</div>`;
+        marker.on("click", () => {
+          if (focusedChoiceObjKey) return;
+          openStopInspector(stop);
+          drawMarkersAndRoute();
         });
+
+        // Tarjeta en la pestaña Ruta
+        const card = document.createElement("div");
+        card.className = `route-stop-card ${isSelectedStop ? "active-card" : ""} ${stop.allDone ? "done-card" : ""}`;
+
+        const headTitle = totalObjs === 1
+          ? uniqueQuests[0]
+          : `${totalObjs} cosas por hacer aquí`;
 
         card.innerHTML = `
           <div class="route-stop-head">
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(headTitle)}</span>
-            <span style="display:flex;gap:4px;flex-shrink:0;">${pills}</span>
+            <span class="stop-num-pill">${stop.allDone ? "✓" : `#${stop.stopNumber}`}</span>
+            <span class="stop-title-text">${escapeHtml(headTitle)}</span>
           </div>
-          <div class="route-stop-sub">${subLinesHtml}</div>
         `;
 
+        const objListEl = document.createElement("div");
+        objListEl.className = "stop-obj-list";
+
+        stop.items.forEach(it => {
+          const isDone = doneObjectiveKeys.has(it.objKey);
+          const row = document.createElement("label");
+          row.className = `stop-obj-row ${isDone ? "is-done" : ""}`;
+          row.addEventListener("click", (e) => e.stopPropagation());
+
+          const cb = document.createElement("input");
+          cb.type = "checkbox";
+          cb.checked = isDone;
+          cb.addEventListener("change", () => {
+            if (cb.checked) doneObjectiveKeys.add(it.objKey);
+            else doneObjectiveKeys.delete(it.objKey);
+            saveState();
+            drawMarkersAndRoute();
+          });
+
+          const span = document.createElement("span");
+          const prefix = uniqueQuests.length > 1 ? `<b>${escapeHtml(it.task.name)}:</b> ` : "";
+          span.innerHTML = `${prefix}${escapeHtml(it.description)}`;
+
+          row.appendChild(cb);
+          row.appendChild(span);
+          objListEl.appendChild(row);
+
+          if (it.isChoice && !it.visitAllMode) {
+            const btn = document.createElement("button");
+            btn.className = "choice-inline-btn";
+            btn.textContent = `🔀 Cambiar lugar (${it.totalOptions} opciones)`;
+            btn.addEventListener("click", (e) => {
+              e.stopPropagation();
+              enterChoiceMode(it.baseObjKey || it.objKey);
+            });
+            objListEl.appendChild(btn);
+          }
+        });
+
+        card.appendChild(objListEl);
         card.addEventListener("click", () => {
+          focusedChoiceObjKey = null;
+          openStopInspector(stop);
           map.flyTo(stop.latLng, Math.max(map.getZoom(), 1), { duration: 0.45 });
-          marker.openPopup();
+          drawMarkersAndRoute();
         });
         stepsEl.appendChild(card);
       });
 
-      // 5. Dibujar pines alternativos para objetivos donde el jugador puede elegir a dónde ir
-      if (showAlternatives) {
-        pendingChoiceMeta.forEach(({ obj, groupIdx, chosenIdx, activeRef }) => {
-          const stopNum = activeRef.stopNumber || "?";
+      // Mantener sincronizado el inspector si ya estaba abierto
+      if (reopenedStop && !focusedChoiceObjKey) {
+        openStopInspector(reopenedStop);
+      } else if (!reopenedStop && !focusedChoiceObjKey) {
+        document.getElementById("stop-inspector").style.display = "none";
+      }
 
-          obj.spots.forEach((spot, sIdx) => {
-            if (sIdx === chosenIdx) return;
+      // 4. Modo Elección de Ubicación (Foco limpio sin ruido)
+      if (focusedChoiceObjKey && runtimeChoiceMap.has(focusedChoiceObjKey)) {
+        const { obj, chosenIdx, activeLatLng } = runtimeChoiceMap.get(focusedChoiceObjKey);
+        document.getElementById("choice-banner-text").innerHTML =
+          `<b>🔀 ${escapeHtml(obj.task.name)}</b><br>${escapeHtml(obj.description)} — Haz clic en cualquier punto del mapa para elegirlo.`;
+        choiceBanner.style.display = "flex";
 
-            // Línea punteada azul vinculando esta opción con la ubicación activa en la ruta
-            L.polyline([activeRef.latLng, spot.latLng], {
+        obj.spots.forEach((spot, sIdx) => {
+          const letter = String.fromCharCode(65 + sIdx);
+          const isCurrent = sIdx === chosenIdx;
+
+          if (!isCurrent) {
+            L.polyline([activeLatLng, spot.latLng], {
               color: "#38bdf8",
-              weight: 1.5,
-              dashArray: "4, 6",
-              opacity: 0.65
+              weight: 1.8,
+              dashArray: "5, 6",
+              opacity: 0.75
             }).addTo(alternativesLayer);
+          }
 
-            // Polígonos alternativos en azul suave
-            if (showZones) {
-              (spot.outlines || []).forEach(outline => {
-                if (outline.length >= 3) {
-                  const poly = outline.map(pt => gamePosToLatLng(pt, cfg.coordinateRotation));
-                  L.polygon(poly, {
-                    color: "#38bdf8",
-                    weight: 1.2,
-                    dashArray: "4, 4",
-                    fillColor: "#38bdf8",
-                    fillOpacity: 0.14
-                  }).addTo(alternativesLayer);
-                }
-              });
+          (spot.outlines || []).forEach(outline => {
+            if (outline.length >= 3) {
+              const poly = outline.map(pt => gamePosToLatLng(pt, cfg.coordinateRotation));
+              L.polygon(poly, {
+                color: isCurrent ? "#f5b942" : "#38bdf8",
+                weight: 2,
+                fillColor: isCurrent ? "#f5b942" : "#38bdf8",
+                fillOpacity: 0.25
+              }).addTo(alternativesLayer);
             }
+          });
 
-            const altHtml = `<div class="alt-badge">OPCIÓN · #${stopNum}</div>`;
-            const altPopup = `
-              <div class="popup-header">🔀 Ubicación alternativa (${sIdx + 1} de ${obj.spots.length})</div>
-              <div class="popup-quest-block">
-                <div class="popup-quest-name">
-                  <span>${escapeHtml(obj.task.name)}</span>
-                  ${obj.task.wikiLink ? `<a href="${obj.task.wikiLink}" target="_blank">Wiki ↗</a>` : ""}
-                </div>
-                <div class="popup-obj-row">
-                  <span>${escapeHtml(obj.description)}<br><small style="color:#6b7280;">Elevación (Y): ${spot.elevation.toFixed(1)} m</small></span>
-                </div>
-              </div>
-              <div class="popup-note">
-                Todos los pines <b>OPCIÓN · #${stopNum}</b> y la parada <b>#${stopNum}</b> son del mismo objetivo. Puedes elegir ir aquí en lugar del punto actual.
-              </div>
-              <button class="popup-btn" onclick="chooseAlternativeSpot(${groupIdx}, ${sIdx})">
-                📍 Elegir este lugar para mi ruta
-              </button>
-              <button class="popup-btn secondary-popup" onclick="toggleVisitAllSpots(${groupIdx})">
-                Incluir todos los lugares (${obj.spots.length}) en la ruta
-              </button>
-            `;
+          const pinHtml = isCurrent
+            ? `<div class="alt-choice-pin is-current">✓ ACTUAL (${letter})</div>`
+            : `<div class="alt-choice-pin">Opción ${letter}</div>`;
 
-            L.marker(spot.latLng, {
-              icon: L.divIcon({ className: "", html: altHtml, iconSize: [0, 0] }),
-              zIndexOffset: 200
-            })
-              .addTo(alternativesLayer)
-              .bindTooltip(`${obj.task.name} (Opción ${sIdx + 1}/${obj.spots.length} — clic para elegir)`)
-              .bindPopup(altPopup);
+          const m = L.marker(spot.latLng, {
+            icon: L.divIcon({ className: "", html: pinHtml, iconSize: [0, 0] }),
+            zIndexOffset: isCurrent ? 950 : 900
+          }).addTo(alternativesLayer);
+
+          m.bindTooltip(`Altura Y: ${spot.elevation.toFixed(1)} m — Clic para elegir`, { direction: "top", offset: [0, -12] });
+          m.on("click", () => {
+            chosenOptionByObj[obj.objKey] = sIdx;
+            focusedChoiceObjKey = null;
+            activeStopObjKey = obj.objKey;
+            showToast(`Opción ${letter} elegida — ruta recalculada`);
+            drawMarkersAndRoute();
           });
         });
+      } else {
+        choiceBanner.style.display = "none";
+
+        // Solo si el usuario activó explícitamente la capa opcional, mostrar puntos pequeños discretos (sin texto que tape nada)
+        if (showAllAltDots) {
+          runtimeChoiceMap.forEach(({ obj, chosenIdx }) => {
+            obj.spots.forEach((spot, sIdx) => {
+              if (sIdx === chosenIdx) return;
+              const m = L.marker(spot.latLng, {
+                icon: L.divIcon({ className: "", html: `<div class="alt-mini-dot"></div>`, iconSize: [0, 0] }),
+                zIndexOffset: 150
+              }).addTo(alternativesLayer);
+              m.bindTooltip(`Alternativa de ${obj.task.name} (clic para cambiar)`);
+              m.on("click", () => enterChoiceMode(obj.objKey));
+            });
+          });
+        }
       }
 
       if (extractPoint) routeCoords.push(extractPoint);
 
       let totalMeters = 0;
-      for (let i = 1; i < routeCoords.length; i++) {
-        totalMeters += dist(routeCoords[i - 1], routeCoords[i]);
-      }
-      distEl.textContent = `${orderedStops.length} parada(s) · ${Math.round(totalMeters)} m`;
-      summaryBox.style.display = "block";
+      for (let i = 1; i < routeCoords.length; i++) totalMeters += dist(routeCoords[i - 1], routeCoords[i]);
+
+      const pendingCount = orderedPending.length;
+      stopsCountEl.textContent = `${pendingCount} parada(s) pendiente(s)`;
+      distEl.textContent = `${Math.round(totalMeters)} m`;
+      badgeRoute.textContent = String(pendingCount);
 
       if (routeCoords.length >= 2) {
-        L.polyline(routeCoords, { color: "#f5b942", weight: 3, dashArray: "8, 8" }).addTo(routeLayer);
+        L.polyline(routeCoords, {
+          color: "#f5b942",
+          weight: focusedChoiceObjKey ? 2 : 3,
+          opacity: focusedChoiceObjKey ? 0.25 : 0.9,
+          dashArray: "8, 8"
+        }).addTo(routeLayer);
       }
     }
 
@@ -2054,12 +2446,12 @@
 
         if (!data.folderExists) {
           dot.className = "warn";
-          statusEl.textContent = "Carpeta no encontrada (abre ⚙)";
+          statusEl.textContent = "Carpeta no encontrada (⚙)";
           return;
         }
         if (!data.found) {
           dot.className = "online";
-          statusEl.textContent = "Live ON · Toma una captura en raid";
+          statusEl.textContent = "Live ON · Toma una captura";
           return;
         }
 
@@ -2072,16 +2464,12 @@
           renderLivePlayerMarker();
           autoSelectFloorByHeight(data.pos.y);
 
-          if (document.getElementById("live-route-toggle").checked) {
-            drawMarkersAndRoute();
-          }
-          if (livePlayerData.latLng) {
-            map.panTo(livePlayerData.latLng, { animate: true });
-          }
+          if (document.getElementById("live-route-toggle").checked) drawMarkersAndRoute();
+          if (livePlayerData.latLng) map.panTo(livePlayerData.latLng, { animate: true });
         }
       } catch (err) {
         dot.className = "";
-        statusEl.textContent = "Live Tracking: error de conexión";
+        statusEl.textContent = "Live: inicia server.py";
       }
     }
 
@@ -2095,14 +2483,13 @@
         liveInterval = null;
         livePlayerLayer.clearLayers();
         document.getElementById("live-dot").className = "";
-        document.getElementById("live-status").textContent = "Live Tracking: OFF";
+        document.getElementById("live-status").textContent = "Live: OFF";
         drawMarkersAndRoute();
       }
     });
-
     document.getElementById("live-route-toggle").addEventListener("change", drawMarkersAndRoute);
 
-    // --- 13. Modal Configuración de Carpeta ---
+    // --- 13. Modal Configuración ---
     const modal = document.getElementById("settings-modal");
     const folderInput = document.getElementById("folder-input");
     const folderStatus = document.getElementById("folder-status");
@@ -2150,13 +2537,28 @@
       const shareUrl = `${window.location.origin}${window.location.pathname}?${params.toString()}`;
       window.history.replaceState({}, "", `?${params.toString()}`);
       if (navigator.clipboard) {
-        navigator.clipboard.writeText(shareUrl).then(() => showToast("¡Enlace de ruta copiado al portapapeles!"));
+        navigator.clipboard.writeText(shareUrl).then(() => showToast("¡Enlace de ruta copiado!"));
       } else {
-        prompt("Copia este enlace para tu escuadrón:", shareUrl);
+        prompt("Copia este enlace:", shareUrl);
       }
     });
 
-    // --- 15. Eventos UI generales ---
+    // --- 15. Eventos UI ---
+    document.getElementById("layer-toggle-head").addEventListener("click", () => {
+      const body = document.getElementById("layer-body");
+      const collapsed = body.classList.toggle("collapsed");
+      document.getElementById("layer-chevron").textContent = collapsed ? "▸" : "▾";
+    });
+
+    document.getElementById("clusterRadiusRange").addEventListener("input", (e) => {
+      clusterRadiusMeters = Number(e.target.value);
+      document.getElementById("clusterRadiusVal").textContent = `${clusterRadiusMeters} m`;
+      saveState();
+      drawMarkersAndRoute();
+    });
+
+    document.getElementById("skipDoneToggle").addEventListener("change", drawMarkersAndRoute);
+
     const spawnBtn = document.getElementById("spawnBtn");
     const extractBtn = document.getElementById("extractBtn");
 
@@ -2190,6 +2592,8 @@
       selectedExtractName = null;
       chosenOptionByObj = {};
       visitAllObjKeys.clear();
+      focusedChoiceObjKey = null;
+      activeStopObjKey = null;
       setClickMode(null);
       await renderMapOverlay();
       renderBossBar();
@@ -2212,7 +2616,7 @@
     ["layerPmcExtracts", "layerSharedExtracts", "layerScavExtracts", "layerBosses"].forEach(id => {
       document.getElementById(id).addEventListener("change", renderMapExtras);
     });
-    ["layerZones", "layerAlternatives"].forEach(id => {
+    ["layerZones", "layerAllAlternatives"].forEach(id => {
       document.getElementById(id).addEventListener("change", drawMarkersAndRoute);
     });
 
@@ -2223,6 +2627,8 @@
       selectedExtractName = null;
       chosenOptionByObj = {};
       visitAllObjKeys.clear();
+      focusedChoiceObjKey = null;
+      activeStopObjKey = null;
       setClickMode(null);
       saveState();
       renderMapExtras();
